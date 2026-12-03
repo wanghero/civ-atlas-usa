@@ -3,15 +3,15 @@ from ..core import cache, util
 
 META = {
     "id": "census_gazetteer", "order": 2,
-    "title": "2024 Gazetteer Files — CBSAs, Counties, Places",
-    "publisher": "U.S. Census Bureau", "year": 2024,
+    "title": "2025 Gazetteer Files — CBSAs, Counties, Places",
+    "publisher": "U.S. Census Bureau", "year": 2025,
     "use": "都会区/县/城市的名称、陆地面积和内点坐标（城市定位、搜索）",
     "license": "Public domain (U.S. Government work)",
     "homepage": "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html",
 }
-BASE = "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/"
-FILES = {"cbsa": "2024_Gaz_cbsa_national.zip", "counties": "2024_Gaz_counties_national.zip",
-         "places": "2024_Gaz_place_national.zip"}
+BASE = "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/"
+FILES = {"cbsa": "2025_Gaz_cbsa_national.zip", "counties": "2025_Gaz_counties_national.zip",
+         "places": "2025_Gaz_place_national.zip"}
 
 
 def fetch():
@@ -21,7 +21,9 @@ def fetch():
 
 def _read(fname):
     txt = util.zip_member_text(cache.source_dir(META["id"]) / fname, ".txt", encoding="latin-1")
-    rows = util.read_csv_text(txt, delimiter="\t")
+    # 2024 files were tab-separated; the 2025 release switched to "|"
+    delim = "|" if "|" in txt.split("\n", 1)[0] else "\t"
+    rows = util.read_csv_text(txt, delimiter=delim)
     return [{k.strip(): (v.strip() if isinstance(v, str) else v) for k, v in r.items()} for r in rows]
 
 

@@ -298,7 +298,7 @@ def check_quality(R: Report, D: dict):
         titled = sum(1 for c in Ci if c["title"]["id"] != "diversified")
         R.note("cities.titles", f"{titled} cities earned a specialty title; {len(Ci) - titled} are 'Diversified'")
         partial = sum(1 for c in Ci if c.get("lq_partial_codes"))
-        R.note("cities.qcew_partial", f"{partial} cities use county sums for some QCEW-suppressed MSA industries (lower bounds)")
+        R.note("cities.qcew_partial", f"{partial} cities have at least one industry used for districts/titles that is a lower bound or an estimate (QCEW suppression; 2025 MSA industry detail is unpublished, so member-county sums are used)")
         nogdp = sum(1 for c in Ci if c["yields"]["gold"] is None)
         (R.warn if nogdp > 20 else R.note)("cities.gdp_null", f"{nogdp} cities without GDP (Puerto Rico: no BEA county GDP)")
     R.note("coverage.territories", "Out of scope: Alaska (by design, see DECISIONS.md), Guam, U.S. Virgin Islands, American Samoa, Northern Mariana Islands (not in the 1:20M boundary file or most sources).")

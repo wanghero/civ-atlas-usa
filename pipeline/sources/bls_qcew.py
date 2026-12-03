@@ -1,4 +1,9 @@
-"""BLS Quarterly Census of Employment and Wages, 2024 annual averages (county, MSA, state, nation)."""
+"""BLS Quarterly Census of Employment and Wages, 2025 annual averages (county, MSA, state, nation).
+
+2025 is the headline year. The 2025 file suppresses far more cells than 2024 (e.g. private construction is
+suppressed at state level in 18 states), so a cell suppressed in 2025 but disclosed in 2024 is carried forward:
+2024 value x (area total employment 2025 / 2024). Those cells are listed in `carried` and flagged as estimates
+downstream. A row absent in 2025 stays a true 0; nothing absent is filled."""
 import csv
 import io
 import zipfile
@@ -7,13 +12,14 @@ from ..core import cache, util
 
 META = {
     "id": "bls_qcew", "order": 11,
-    "title": "QCEW 2024 Annual Averages (single file, all areas)",
-    "publisher": "U.S. Bureau of Labor Statistics", "year": 2024,
+    "title": "QCEW 2025 Annual Averages (single file, all areas); 2024 used only to carry forward cells suppressed in 2025",
+    "publisher": "U.S. Bureau of Labor Statistics", "year": 2025,
     "use": "粮食/生产/科技/文化 = 对应行业就业人数；城区区位商与城市称号（约 40 个行业）",
     "license": "Public domain (U.S. Government work)",
     "homepage": "https://www.bls.gov/cew/downloadable-data-files.htm",
 }
-URL = "https://data.bls.gov/cew/data/files/2024/csv/2024_annual_singlefile.zip"
+YEAR, PREV = 2025, 2024
+URL = "https://data.bls.gov/cew/data/files/{y}/csv/{y}_annual_singlefile.zip"
 
 # industry_code -> ownership filter ("5" private, "0" all ownerships total, "*" sum of 1,2,3,5)
 INDUSTRIES = {
@@ -31,7 +37,8 @@ AREA_LEVELS = {"county", "msa", "state", "nation"}
 
 
 def fetch():
-    cache.download(META["id"], URL, "2024_annual_singlefile.zip", validate=cache.not_html)
+    for y in (YEAR, PREV):
+        cache.download(META["id"], URL.format(y=y), f"{y}_annual_singlefile.zip", validate=cache.not_html)
 
 
 def _area_kind(fips):
@@ -44,8 +51,8 @@ def _area_kind(fips):
     return None
 
 
-def process():
-    p = cache.source_dir(META["id"]) / "2024_annual_singlefile.zip"
+def _parse(year):
+    p = cache.source_dir(META["id"]) / f"{year}_annual_singlefile.zip"
     out = {"nation": {}, "state": {}, "msa": {}, "county": {}}
     wages = {"nation": {}, "state": {}, "msa": {}, "county": {}}
     with zipfile.ZipFile(p) as z:
@@ -109,8 +116,28 @@ def process():
                 if cell["partial"] and v is not None:
                     flags.setdefault(kind, {}).setdefault(a, []).append(ind)
             flat[kind][a] = row
+    return flat, flags, wages
+
+
+def process():
+    flat, flags, wages = _parse(YEAR)
+    prev, _, _ = _parse(PREV)
+    carried = {}
+    for kind, areas in flat.items():
+        for a, row in areas.items():
+            old = prev.get(kind, {}).get(a)
+            if not old:
+                continue
+            t_new, t_old = row.get("10"), old.get("10")
+            if not t_new or not t_old:
+                continue
+            for ind, v in row.items():
+                if v is None and old.get(ind) is not None:
+                    row[ind] = round(old[ind] * t_new / t_old)
+                    carried.setdefault(kind, {}).setdefault(a, []).append(ind)
     util.write_json(util.interim(META["id"]), {
-        "year": 2024, "industries": INDUSTRIES, "employment": flat, "lower_bound": flags,
-        "total_wages": wages,
-        "notes": "Annual average employment covered by unemployment insurance. Suppressed cells (disclosure_code N) are null.",
+        "year": YEAR, "carry_year": PREV, "industries": INDUSTRIES, "employment": flat, "lower_bound": flags,
+        "carried": carried, "total_wages": wages,
+        "notes": f"Annual average employment covered by unemployment insurance. Cells suppressed in {YEAR} but disclosed in {PREV} "
+                 f"are carried forward ({PREV} value x area total-employment change) and listed in `carried`; other suppressed cells are null.",
     })

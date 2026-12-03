@@ -147,7 +147,7 @@ export function register(app) {
         if (!obj) continue;
         h += `<h4>${GROUP_LABEL[g] ? GROUP_LABEL[g][zh() ? 0 : 1] : esc(g)}</h4>${segBar(obj)}`;
       }
-      h += app.cite(c.citizens.source === 'acs1' ? 'census_acs1' : 'census_acs5', c.citizens.source === 'acs1' ? '2024 ACS 1-yr' : '2020–2024 ACS 5-yr');
+      h += app.cite(c.citizens.source === 'acs1' ? 'census_acs1' : 'census_acs5', `${c.citizens.vintage} ACS ${c.citizens.source === 'acs1' ? '1' : '5'}-yr`);
     }
     const wf = c.workforce;
     if (wf) {

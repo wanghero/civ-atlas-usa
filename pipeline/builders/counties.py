@@ -198,6 +198,9 @@ def build():
     meta = {k: dict(v, estimated=v.get("estimated", False)) for k, v in F.items()}
     meta["gdp_per_capita"]["year"] = f"{EC['gdp_year']}/{EC['pop_year']}"
     meta["gdp"]["year"] = str(EC["gdp_year"])
+    for m in meta.values():  # vintages come from the data, never from constants
+        if m.get("source") == ["bls_qcew"]:
+            m["year"] = str(EC["qcew_year"])
     util.write_json(util.web("counties"), {"fields": fields, "rows": [[r.get(f) for f in fields] for r in rows], "meta": meta})
 
     lenses = []

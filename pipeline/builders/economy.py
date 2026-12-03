@@ -21,13 +21,13 @@ OUTPUTS = ["interim:_economy"]
 
 YIELDS = {
     "food": {"naics": ["11"], "label": "Food", "label_zh": "粮食",
-             "desc": "Private employment in agriculture, forestry, fishing & hunting (NAICS 11), QCEW 2024 annual average."},
+             "desc": "Private employment in agriculture, forestry, fishing & hunting (NAICS 11), QCEW {year} annual average."},
     "production": {"naics": ["21", "23", "31-33"], "label": "Production", "label_zh": "生产",
-                   "desc": "Private employment in mining (21), construction (23) and manufacturing (31-33), QCEW 2024."},
+                   "desc": "Private employment in mining (21), construction (23) and manufacturing (31-33), QCEW {year}."},
     "science": {"naics": ["54", "6112", "6113"], "label": "Science", "label_zh": "科技",
-                "desc": "Private professional, scientific & technical services (54) plus junior colleges and universities of all ownerships (6112, 6113), QCEW 2024."},
+                "desc": "Private professional, scientific & technical services (54) plus junior colleges and universities of all ownerships (6112, 6113), QCEW {year}."},
     "culture": {"naics": ["71", "51"], "label": "Culture", "label_zh": "文化",
-                "desc": "Private arts, entertainment & recreation (71) plus information (51: publishing, film, broadcasting, software), QCEW 2024."},
+                "desc": "Private arts, entertainment & recreation (71) plus information (51: publishing, film, broadcasting, software), QCEW {year}."},
 }
 
 
@@ -37,6 +37,8 @@ def build():
     P = util.read_json(util.interim("census_pep"))
     BEA = util.read_json(util.interim("bea_gdp"))
     Q = util.read_json(util.interim("bls_qcew"))
+    for spec in YIELDS.values():
+        spec["desc"] = spec["desc"].replace("{year}", str(Q["year"]))
     ACS = util.read_json(util.interim("census_acs5"))
     B = util.read_json(util.interim("census_boundaries"))
 
@@ -78,6 +80,7 @@ def build():
     # ---- county table ----
     qc = Q["employment"]["county"]
     qs = Q["employment"]["state"]
+    carried = Q.get("carried", {}).get("county", {})
     wages = Q["total_wages"]["county"]
     out = {}
     for fips, c in counties.items():
@@ -121,6 +124,8 @@ def build():
                         continue
                     if v is not None:
                         out[f][y] = cur + v
+                        if code in carried.get(f, ()) and y not in out[f]["est"]:
+                            out[f]["est"].append(y)
                     elif resid is not None and wsum > 0 and out[f]["jobs_total"] is not None:
                         out[f][y] = cur + resid * out[f]["jobs_total"] / wsum
                         if y not in out[f]["est"]:

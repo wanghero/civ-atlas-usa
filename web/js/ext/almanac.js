@@ -16,14 +16,14 @@ export function register(app) {
       '斜体加星号的数字是估算；“无数据”是数据源没有公布，绝不等于 0。',
       '所有入选门槛（电厂 MW、矿山员工、港口吨位、机场旅客、城区区位商……）都在下方“选取规则”，没达到门槛的设施不会画出来。',
       '县级着色图里大而空旷的县视觉上占比很大；看人口相关的量请配合六边形人口透镜。',
-      '不同来源的年份不同（GDP 2025、就业 2024、ACS 2020–2024 等），同一张卡片里的数字不一定同年。',
+      '不同来源的年份不同（GDP 2025、就业 2025、ACS 1 年 2025、ACS 5 年 2020–2024 等），同一张卡片里的数字不一定同年。',
     ] : [
       'Hex population and yields are county numbers spread by 2020 population: estimates, not measurements in that hex.',
       'A city is a whole metro/micro area; its territory includes suburbs and rural counties.',
       'Italic numbers with an asterisk are estimates; “no data” means the source did not publish it — it never means zero.',
       'Every inclusion threshold (plant MW, mine staff, port tonnage, airport passengers, district LQ…) is listed under Selection rules; sites below a threshold are not drawn.',
       'On county maps, big empty counties dominate the eye; use the hex population lens alongside them.',
-      'Sources have different years (GDP 2025, jobs 2024, ACS 2020–2024…); numbers on one card are not always from the same year.',
+      'Sources have different years (GDP 2025, jobs 2025, ACS 1-year 2025, ACS 5-year 2020–2024…); numbers on one card are not always from the same year.',
     ];
     const root = app.page.open(`
       <h1>${t('almanac')}</h1>

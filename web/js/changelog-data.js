@@ -1,6 +1,20 @@
 // 更新记录数据（新版本加在最前面）。页面：#/changelog
 export const CHANGELOG = [
   {
+    version: '1.0.2',
+    date: '2026-12-03',
+    zh: [
+      '数据更新到最新一期：就业（QCEW）2025、ACS 1 年 2025、州县边界与地名 2025、本土土地覆盖 2024（年度 NLCD）',
+      '2025 年就业数据保密的格子更多：沿用 2024 年公开值按当地总就业变化推算，并标为估算',
+      '2025 年就业数据不再公布都会区分行业明细，城区和城市称号改用成员县之和计算；Houston 现为石油城、Detroit 为汽车城',
+    ],
+    en: [
+      'Data moved to the latest releases: jobs (QCEW) 2025, ACS 1-year 2025, 2025 boundaries and gazetteer, Annual NLCD 2024 land cover',
+      'Job cells suppressed in 2025 but published in 2024 are carried forward by the local change in total jobs and flagged as estimates',
+      'The 2025 jobs file has no metro industry detail, so districts and city titles use member-county sums; Houston is now an Oil City and Detroit a Motor City',
+    ],
+  },
+  {
     version: '1.0.1',
     date: '2026-12-03',
     zh: [

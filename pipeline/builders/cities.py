@@ -52,12 +52,12 @@ RULES = {
     "city_definition": {"value": "CBSA 2023", "desc": "Every metropolitan and micropolitan statistical area (OMB July 2023 delineation) with at least one county on the map is a city."},
     "city_tiers": {"value": [t[0] for t in TIERS], "desc": "City size tier 1–6 by 2025 population: <50k village, <150k town, <500k city, <2M large city, <6M metropolis, ≥6M megalopolis."},
     "district_min_lq": {"value": 1.25, "desc": "A district is built when the city's location quotient for its industries is at least 1.25 …"},
-    "district_min_jobs": {"value": 500, "desc": "… and those industries employ at least 500 people (QCEW 2024)."},
+    "district_min_jobs": {"value": 500, "desc": "… and those industries employ at least 500 people (QCEW annual average)."},
     "district_slots": {"value": "tier + 1", "desc": "A city keeps at most (tier + 1) districts, highest LQ first (village 2 … megalopolis 7)."},
     "encampment_min_lq": {"value": 2.0, "desc": "Encampment: armed-forces residents per capita at least 2× the U.S. rate and ≥500 service members, plus at least one MIRTA site in the territory."},
     "title_rule": {"value": "max LQ/min_lq", "desc": "City title: among titles whose LQ and job thresholds are met, the one with the largest LQ ÷ threshold. Otherwise 'Diversified City'."},
     "similar_cities": {"value": 5, "desc": "Similar cities: the 5 nearest by cosine similarity of log sector LQs (19 NAICS sectors), same size class ±1 tier."},
-    "lq_source": {"value": "QCEW MSA rows for metros, county sums for micros", "desc": "Metros use QCEW's own MSA totals; a suppressed MSA cell is replaced by the sum of the member counties' disclosed values (a lower bound, flagged partial). Micropolitan areas sum their counties. Within a multi-industry group, suppressed industries are left out of both the city share and the U.S. base."},
+    "lq_source": {"value": "QCEW MSA rows where published, otherwise member-county sums", "desc": "The 2025 QCEW file publishes MSA totals but no MSA industry detail, so industry jobs are member-county sums (suppressed county cells filled as described in qcew_suppression_fill and flagged). Metros use QCEW's own MSA totals; a suppressed MSA cell is replaced by the sum of the member counties' disclosed values (a lower bound, flagged partial). Micropolitan areas sum their counties. Within a multi-industry group, suppressed industries are left out of both the city share and the U.S. base."},
 }
 
 
@@ -129,17 +129,25 @@ def build():
         return {k: (None if (k in nulls and agg.get(k, 0) == 0) else round(agg.get(k, 0))) for k in set(agg) | nulls}, nulls
 
     def emp_for(cbsa):
-        """{naics: jobs or None}, source tag and the set of codes that are lower bounds."""
+        """{naics: jobs or None}, source tag and the set of codes that are lower bounds or estimates.
+
+        The 2025 QCEW single file carries MSA totals only (no industry detail), so industry jobs are the sums
+        of the member counties; the MSA's own row is used wherever it has a value (its total, or detail in
+        years that publish it)."""
         csum, cnulls = county_sum(cbsa)
-        if kinds[cbsa] == "metro" and cbsa in Q["employment"]["msa"]:
-            msa = dict(Q["employment"]["msa"][cbsa])
-            partial = set()
-            for k, v in list(msa.items()):
-                if v is None and csum.get(k):
-                    msa[k] = csum[k]          # disclosed counties only -> lower bound
-                    partial.add(k)
-            return msa, "msa", partial
-        return csum, "county_sum", {k for k in cnulls if csum.get(k)}
+        carried_c = {k for c in members[cbsa] for k in Q.get("carried", {}).get("county", {}).get(c, ())}
+        partial = {k for k in cnulls if csum.get(k)} | {k for k in carried_c if csum.get(k) is not None}
+        msa = Q["employment"]["msa"].get(cbsa) if kinds[cbsa] == "metro" else None
+        if not msa:
+            return csum, "county_sum", partial
+        emp = dict(csum)
+        detail = False
+        for k, v in msa.items():
+            if v is not None:
+                emp[k] = v
+                partial.discard(k)
+                detail = detail or k != "10"
+        return emp, ("msa" if detail else "msa_total+county_sum"), partial
 
     def lq(emp, codes):
         """LQ over the disclosed codes of a group (suppressed codes are left out of both numerator and base)."""
@@ -284,7 +292,7 @@ def build():
             src = "acs5"
         citizens = workforce = income = None
         if prof:
-            citizens = {"source": src, "vintage": "2024" if src == "acs1" else "2020–2024", "groups": prof["groups"]}
+            citizens = {"source": src, "vintage": ACS1["vintage"] if src == "acs1" else ACS5["vintage"].replace("-", "–"), "groups": prof["groups"]}
             workforce = {"labor_force": prof["labor_force"], "employed": prof["employed"],
                          "unemployment_pct": prof["unemployment_pct"], "industry": prof["industry"], "source": src}
             income = {"median_hh_income": prof["median_hh_income"], "median_rent": prof["median_rent"],

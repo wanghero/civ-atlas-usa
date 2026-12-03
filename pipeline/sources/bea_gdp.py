@@ -8,7 +8,7 @@ from ..core import cache, util
 META = {
     "id": "bea_gdp", "order": 10,
     "title": "CAGDP2 — Gross Domestic Product by County and Metropolitan Area, by industry (current dollars)",
-    "publisher": "U.S. Bureau of Economic Analysis", "year": 2024,
+    "publisher": "U.S. Bureau of Economic Analysis", "year": 2025,
     "use": "金币 = GDP；城市分行业 GDP（都会区 = 成员县之和）",
     "license": "Public domain (U.S. Government work)",
     "homepage": "https://apps.bea.gov/regional/downloadzip.htm",

@@ -3,14 +3,14 @@ from ..core import cache, shp, util
 
 META = {
     "id": "census_boundaries", "order": 1,
-    "title": "Cartographic Boundary Files 2024 — States and Counties, 1:20,000,000",
-    "publisher": "U.S. Census Bureau", "year": 2024,
+    "title": "Cartographic Boundary Files 2025 — States and Counties, 1:20,000,000",
+    "publisher": "U.S. Census Bureau", "year": 2025,
     "use": "州界、县界、海岸线（陆地掩膜）、县级透镜的多边形",
     "license": "Public domain (U.S. Government work, 17 U.S.C. §105)",
     "homepage": "https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html",
 }
-BASE = "https://www2.census.gov/geo/tiger/GENZ2024/shp/"
-FILES = {"states": "cb_2024_us_state_20m.zip", "counties": "cb_2024_us_county_20m.zip"}
+BASE = "https://www2.census.gov/geo/tiger/GENZ2025/shp/"
+FILES = {"states": "cb_2025_us_state_20m.zip", "counties": "cb_2025_us_county_20m.zip"}
 
 
 def fetch():

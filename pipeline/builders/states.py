@@ -43,6 +43,14 @@ def build():
     MIL = util.read_json(util.web("military"))["states"]
     yr = str(P["years"][-1])
     META["gdp"]["year"] = str(BEA["year"])
+    qy = str(I("bls_qcew")["year"])
+    for m in META.values():  # vintages come from the data, never from constants
+        if m.get("source") == ["bls_qcew"]:
+            m["year"] = qy
+        elif m.get("source") == ["census_acs1"]:
+            m["year"] = f"{A1['vintage']} ACS 1-yr"
+        elif m.get("source") == ["census_acs5"]:
+            m["year"] = f"{A5['vintage'].replace('-', '–')} ACS 5-yr"
     META["gdp_growth_pct"]["year"] = f"{BEA['prev_year']}–{BEA['year']}"
     META["gdp_per_capita"]["year"] = f"{BEA['year']}/{yr}"
     fields = ["fips", "abbr", "name", "region"] + list(META.keys())

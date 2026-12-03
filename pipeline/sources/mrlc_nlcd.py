@@ -5,8 +5,8 @@ from ..core import cache, geo, util
 
 META = {
     "id": "mrlc_nlcd", "order": 31,
-    "title": "National Land Cover Database (NLCD): 2021 Lower 48, 2001 Hawaii and Puerto Rico",
-    "publisher": "U.S. Geological Survey / Multi-Resolution Land Characteristics Consortium", "year": 2021,
+    "title": "National Land Cover Database (NLCD): Annual NLCD 2024 Lower 48 (Collection 1.1), 2001 Hawaii and Puerto Rico",
+    "publisher": "U.S. Geological Survey / Multi-Resolution Land Characteristics Consortium", "year": 2024,
     "use": "土地覆盖：森林、农田、草地、荒漠灌丛、湿地、城郊（每格各类占比）",
     "license": "Public domain (U.S. Government work)",
     "homepage": "https://www.mrlc.gov/",
@@ -14,7 +14,9 @@ META = {
 WMS = "https://www.mrlc.gov/geoserver/mrlc_display/wms"
 # (layer, srs, bbox, width, height). Pixel size ~2 km for L48; finer for islands.
 REQUESTS = {
-    "l48": ("NLCD_2021_Land_Cover_L48", "EPSG:5070", (-2400000, 250000, 2300000, 3200000), 2350, 1475),
+    # Annual NLCD 2024 is published on the MRLC WMS under a layer name ending in "-wmstest"; its class colours
+    # are the standard NLCD legend (verified on decode).
+    "l48": ("Annual_NLCD_LndCov_2024_CU_C1V1-wmstest", "EPSG:5070", (-2400000, 250000, 2300000, 3200000), 2350, 1475),
     "hi": ("NLCD_2001_Land_Cover_HI", "EPSG:4326", (-160.6, 18.5, -154.5, 22.5), 1220, 800),
     "pr": ("NLCD_2001_Land_Cover_PR", "EPSG:4326", (-67.5, 17.6, -65.1, 18.7), 960, 440),
 }
