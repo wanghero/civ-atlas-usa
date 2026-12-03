@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import contracts as K
-from .core import cache, paths, util
+from .core import cache, hexgrid, paths, util
 
 
 class Report:
@@ -168,6 +168,30 @@ def check_hexes(R: Report, D: dict):
             (R.ok if d < 0.005 else R.warn)(f"hexes.{y}_conservation", f"hex sum vs county sum differ by {d:.3%}")
 
 
+def check_surround(R: Report, D: dict):
+    S = D.get("surround")
+    if not S:
+        return
+    f = S["fields"]
+    iq, ir, ik, ireg = f.index("q"), f.index("r"), f.index("kind"), f.index("region")
+    us = {(r[0], r[1]) for r in D["hexes"]["rows"]}
+    seen, overlap, bad = set(), 0, []
+    kinds = {}
+    for row in S["rows"]:
+        k = (row[iq], row[ir])
+        if k in us or k in seen:
+            overlap += 1
+        seen.add(k)
+        if row[ik] not in K.SURROUND_KINDS or row[ireg] not in K.REGIONS:
+            bad.append((row[ik], row[ireg]))
+        kinds[row[ik]] = kinds.get(row[ik], 0) + 1
+    (R.fail if overlap else R.ok)("surround.disjoint", f"{len(seen)} surrounding hexes; {overlap} overlap U.S. land hexes or repeat")
+    (R.fail if bad else R.ok)("surround.enums", f"kinds {kinds}" if not bad else f"invalid kind/region {bad[:5]}")
+    # every U.S. hex on the edge of the board would leave a hole: each neighbour must be U.S. or surround
+    holes = sum(1 for (q, r) in us for nb in hexgrid.neighbors(q, r) if nb not in us and nb not in seen)
+    (R.warn if holes else R.ok)("surround.no_holes", f"{holes} U.S.-hex neighbours missing from the board")
+
+
 def check_references(R: Report, D: dict):
     prov = D.get("provenance", {})
     ids = {s["id"] for s in prov.get("sources", [])}
@@ -318,6 +342,7 @@ def run(verbose=False) -> int:
     check_schema(R, D)
     if "hexes" in D and "counties" in D:
         check_hexes(R, D)
+        check_surround(R, D)
     check_references(R, D)
     check_provenance(R, D)
     check_quality(R, D)

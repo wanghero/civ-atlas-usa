@@ -42,11 +42,11 @@ async function start() {
   app.hit = [];
   app.addHit = (h) => { app.hit.push(h); app.hit.sort((a, b) => (b.priority || 0) - (a.priority || 0)); };
   map.on('click', ({ x, y }) => {
-    for (const h of app.hit) { const r = h.test(x, y); if (r) { r.activate(); return; } }
+    for (const h of app.hit) { const r = h.test(x, y); if (r) { r.activate && r.activate(); return; } }
   });
   map.on('hover', (p) => {
     if (!p) { app.tooltip(); return; }
-    for (const h of app.hit) { const r = h.test(p.x, p.y, true); if (r && r.tip) { app.tooltip(p.x, p.y, r.tip()); map.canvas.style.cursor = 'pointer'; return; } }
+    for (const h of app.hit) { const r = h.test(p.x, p.y, true); if (r && r.tip) { app.tooltip(p.x, p.y, r.tip()); map.canvas.style.cursor = r.activate ? 'pointer' : ''; return; } }
     map.canvas.style.cursor = '';
     app.tooltip();
   });

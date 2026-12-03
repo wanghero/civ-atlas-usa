@@ -20,15 +20,18 @@ def _source_modules():
 
 
 INPUTS = [f"interim:{m.META['id']}" for m in _source_modules()] + [
-    "interim:_grid", "interim:_terrain", "interim:_economy", "interim:_cities", "interim:_assets_rules",
+    "interim:_grid", "interim:_world", "interim:_terrain", "interim:_economy", "interim:_cities", "interim:_assets_rules",
     "web:trade", "web:hexes", "web:states", "web:counties", "web:cities"]
 OUTPUTS = ["web:meta", "web:provenance"]
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 
 LAYERS = {
     "terrain": {"title": "Terrain", "title_zh": "地形", "sources": ["noaa_etopo", "mrlc_nlcd"],
-                "caveat": "Each 25 km hex gets one terrain and one feature by fixed thresholds (see rules); mixed landscapes are simplified. NLCD years differ: L48 2021, Hawaii and Puerto Rico 2001. ETOPO1 sampled every ~7 km.",
-                "caveat_zh": "每个 25 公里六边形按固定阈值只取一种地形和一种地貌，混合地貌被简化。NLCD 年份不同：本土 2021、夏威夷与波多黎各 2001。ETOPO1 约每 7 公里取样。"},
+                "caveat": "Each 25 km hex gets one terrain and one feature by fixed thresholds (see rules); mixed landscapes are simplified. NLCD years differ: Lower 48 2024 (Annual NLCD), Hawaii and Puerto Rico 2001. ETOPO1 sampled every ~7 km.",
+                "caveat_zh": "每个 25 公里六边形按固定阈值只取一种地形和一种地貌，混合地貌被简化。NLCD 年份不同：本土 2024（年度 NLCD）、夏威夷与波多黎各 2001。ETOPO1 约每 7 公里取样。"},
+    "world": {"title": "Sea and neighbouring land", "title_zh": "海洋与邻国", "sources": ["noaa_etopo", "ne_50m"],
+              "caveat": "Hexes around the U.S. are scenery: sea depth classes from ETOPO1, lakes and neighbouring countries from Natural Earth 1:50m. They carry no statistics. Coastlines follow hex edges, so small islands and narrow peninsulas below the 30% land rule are not shown.",
+              "caveat_zh": "美国以外的六边形只是背景：海深分级来自 ETOPO1，湖泊和邻国来自 Natural Earth 1:50m，不带任何统计。海岸沿六边形边走，陆地不足 30% 的小岛和窄半岛不显示。"},
     "water": {"title": "Rivers and lakes", "title_zh": "河流湖泊", "sources": ["ne_50m"],
               "caveat": "Natural Earth 1:50m shows only major rivers and lakes; it is cartographic, not hydrologic, data.",
               "caveat_zh": "Natural Earth 1:50m 只含主要河流湖泊，是制图数据而非水文数据。"},
@@ -68,11 +71,12 @@ def build():
     from . import economy
     rules = {}
     rules.update(G["rules"])
+    rules.update(I("_world")["rules"])
     rules.update(T["rules"])
     rules.update(C["rules"])
     rules.update(A["rules"])
     rules.update(TR["rules"])
-    rules["qcew_suppression_fill"] = {"value": "state residual", "desc": "A county industry cell suppressed by QCEW is filled with (state total − disclosed counties) shared by county total employment, and flagged as an estimate."}
+    rules["qcew_suppression_fill"] = {"value": "state residual", "desc": "A county industry cell suppressed by QCEW 2025 but published in 2024 is carried forward (2024 value x the county's change in total jobs); any cell still suppressed is filled with (state total − disclosed counties) shared by county total employment. Both are flagged as estimates."}
     rules["bea_merged_counties"] = {"value": "state residual by wages", "desc": "Counties that BEA reports only inside a merged area (Virginia independent cities, old Connecticut counties, Kalawao) get the state residual GDP shared by QCEW total wages, flagged as an estimate."}
     regions = {}
     for k, A_ in proj.REGIONS.items():

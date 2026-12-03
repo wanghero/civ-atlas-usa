@@ -1,7 +1,7 @@
 // Loads web/data/*.json and builds the indexes every extension shares.
-import { key } from './hex.js';
+import { key, locate } from './hex.js';
 
-export const FILES = ['meta', 'geo', 'hexes', 'counties', 'lenses', 'cities', 'states', 'resources', 'infrastructure',
+export const FILES = ['meta', 'geo', 'hexes', 'surround', 'counties', 'lenses', 'cities', 'states', 'resources', 'infrastructure',
   'wonders', 'trade', 'military', 'provenance'];
 export const OPTIONAL = ['quality'];
 
@@ -69,6 +69,49 @@ export function index(raw) {
     h.x = R * S3 * (h.q + h.r / 2); h.y = R * 1.5 * h.r; h.u = h.x; h.v = -h.y;
     D.hexByKey.set(key(h.q, h.r), h);
   }
+  // the board around the U.S.: sea, lakes and neighbouring land (scenery, no statistics)
+  D.surround = table(raw.surround);
+  D.surroundByKey = new Map();
+  for (const h of D.surround) {
+    h.x = R * S3 * (h.q + h.r / 2); h.y = R * 1.5 * h.r; h.u = h.x; h.v = -h.y; h.board = true;
+    D.surroundByKey.set(key(h.q, h.r), h);
+  }
+  D.boardRects = raw.surround.rects;
+  // hex-edge lines: coast (land next to water), the national border (U.S. next to a neighbour country),
+  // and state borders (U.S. hexes of different states)
+  const cellAt = k => D.hexByKey.get(k) || D.surroundByKey.get(k);
+  const isLand = c => c && (!c.board || c.kind === 'foreign');
+  D.edges = { coast: [], border: [], state: [] };
+  const DIRS = [0, 1, 2, 3, 4, 5].map(i => locate(R * S3 * Math.cos(Math.PI / 3 * i), R * S3 * Math.sin(Math.PI / 3 * i), R));
+  const corner = (h, i) => { const a = Math.PI / 180 * (60 * i - 30); return [h.x + R * Math.cos(a), -(h.y + R * Math.sin(a))]; };
+  for (const h of D.hexes.concat(D.surround)) {
+    if (!isLand(h)) continue;
+    for (let i = 0; i < 6; i++) {
+      const nb = cellAt(key(h.q + DIRS[i][0], h.r + DIRS[i][1]));
+      const [x0, y0] = corner(h, i), [x1, y1] = corner(h, i + 1);
+      const e = { x0, y0, x1, y1, h, nb, i };
+      if (!isLand(nb)) D.edges.coast.push(e);
+      else if (!h.board && nb.board && nb.kind === 'foreign') D.edges.border.push(e);
+      else if (!h.board && !nb.board && nb.state !== h.state && h.state < nb.state) D.edges.state.push(e);
+    }
+  }
+  // hill shading: light from the north-west, from neighbour elevation differences (water counts as the hex itself)
+  {
+    const W = R * S3;
+    const z = (c, fb) => (c && c.elev != null && (!c.board || c.kind === 'foreign') ? c.elev : fb);
+    for (const h of D.hexes.concat(D.surround)) {
+      if (h.elev == null || (h.board && h.kind !== 'foreign')) { h.shade = 0; continue; }
+      const nb = i => cellAt(key(h.q + DIRS[i][0], h.r + DIRS[i][1]));
+      const e = i => z(nb(i), h.elev);
+      const dzx = e(0) - e(3), north = (e(1) + e(2)) / 2, south = (e(4) + e(5)) / 2;
+      const illum = dzx / (2 * W) + (south - north) / (3 * R);
+      h.shade = Math.max(-0.28, Math.min(0.28, illum * 30));
+    }
+  }
+  const edgePath = es => { const p = new Path2D(); for (const e of es) { p.moveTo(e.x0, e.y0); p.lineTo(e.x1, e.y1); } return p; };
+  D.coastPath = edgePath(D.edges.coast);
+  D.borderPath = edgePath(D.edges.border);
+  D.statePath = edgePath(D.edges.state);
   // counties
   D.counties = table(raw.counties);
   D.countyByFips = new Map(D.counties.map(c => [c.fips, c]));
@@ -91,7 +134,6 @@ export function index(raw) {
   }
   D.land = new Path2D();
   for (const s of D.states) if (s.path) D.land.addPath(s.path);
-  D.neighbors = raw.geo.neighbors.map(n => ({ name: n.name, region: n.region || 'conus', path: path(n.polys), bbox: bbox(n.polys) }));
   D.lakes = raw.geo.lakes.map(l => ({ name: l.name, path: path(l.polys), bbox: bbox(l.polys) }));
   D.rivers = raw.geo.rivers.map(r => ({ name: r.name, rank: r.rank, path: linePath(r.lines) }));
   D.roads = { major: new Path2D(), minor: new Path2D() };

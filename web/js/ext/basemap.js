@@ -46,14 +46,16 @@ export function register(app) {
 
   map.addLayer({ id: 'grid', toggle: true, defaultOn: true, label: 'layer_grid', tile: 'overlay', order: 5,
     draw(ctx, V) {
-      if (V.Rpx < 7) return false;
-      ctx.strokeStyle = `rgba(22,36,47,${Math.min(0.22, (V.Rpx - 7) / 60)})`; ctx.lineWidth = V.px;
-      ctx.beginPath();
-      for (const h of map.hexesIn(V.u0, V.v0, V.u1, V.v1)) {
-        for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30), x = h.u + R * Math.cos(a), y = h.v + R * Math.sin(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-        ctx.closePath();
-      }
-      ctx.stroke();
+      if (V.Rpx < 6) return false;
+      const a = Math.min(0.2, (V.Rpx - 6) / 60);
+      const outline = list => {
+        ctx.beginPath();
+        for (const h of list) for (let i = 0; i < 6; i++) { const ang = Math.PI / 180 * (60 * i - 30), x = h.u + R * Math.cos(ang), y = h.v + R * Math.sin(ang); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); if (i === 5) ctx.closePath(); }
+        ctx.stroke();
+      };
+      ctx.lineWidth = V.px;
+      ctx.strokeStyle = `rgba(22,36,47,${a})`; outline(map.hexesIn(V.u0, V.v0, V.u1, V.v1));
+      ctx.strokeStyle = `rgba(200,225,235,${a * 0.45})`; outline(map.surroundIn(V.u0, V.v0, V.u1, V.v1));
     } });
 
   map.addLayer({ id: 'counties', toggle: true, defaultOn: false, label: 'layer_borders', tile: 'overlay', order: 8,
@@ -74,20 +76,13 @@ export function register(app) {
     } });
 
   // state borders always drawn, above lens fills
+  // state borders follow hex edges (the same edges the data uses), drawn as a dark line with a light halo
   map.addLayer({ id: 'states', tile: 'overlay', order: 30,
     draw(ctx, V) {
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(22,30,36,.55)'; ctx.lineWidth = Math.max(1.2, Math.min(2.4, V.Rpx / 6)) * V.px;
-      for (const s of D.states) if (s.bbox && !(s.bbox[2] < V.u0 || s.bbox[0] > V.u1 || s.bbox[3] < V.v0 || s.bbox[1] > V.v1)) ctx.stroke(s.path);
-      // state abbreviations at mid zoom
-      if (V.Rpx > 1.6 && V.Rpx < 14) {
-        ctx.font = `600 ${12 * V.px}px Iowan Old Style, Palatino, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(30,25,18,.5)';
-        for (const s of D.states) if (s.bbox) {
-          const cu = (s.bbox[0] + s.bbox[2]) / 2, cv = (s.bbox[1] + s.bbox[3]) / 2;
-          if (cu > V.u0 && cu < V.u1 && cv > V.v0 && cv < V.v1 && (s.bbox[2] - s.bbox[0]) * V.s > 26) ctx.fillText(s.abbr, cu, cv + 30000);
-        }
-      }
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      const w = Math.max(1.2, Math.min(3, V.Rpx / 6));
+      ctx.strokeStyle = 'rgba(239,228,200,.22)'; ctx.lineWidth = (w + 2) * V.px; ctx.stroke(D.statePath);
+      ctx.strokeStyle = 'rgba(58,34,64,.72)'; ctx.lineWidth = w * V.px; ctx.stroke(D.statePath);
     } });
 
   // hovered hex outline
@@ -105,11 +100,25 @@ export function register(app) {
     } });
 
   // hex inspector: lowest-priority click target
-  const TERR = { grassland: ['草原', 'Grassland'], plains: ['平原', 'Plains'], desert: ['荒漠', 'Desert'], tundra: ['苔原', 'Tundra'], snow: ['雪原', 'Snow'] };
+  const TERR = { grassland: ['草原', 'Grassland'], plains: ['平原', 'Plains'], desert: ['荒漠', 'Desert'], snow: ['雪原', 'Snow'] };
   const REL = { flat: ['', ''], hills: ['丘陵', 'Hills'], mountains: ['山地', 'Mountains'] };
   const FEAT = { forest: ['森林', 'Forest'], wetland: ['湿地', 'Wetland'], farm: ['农田', 'Farmland'], suburb: ['郊区', 'Suburbs'] };
   const z = (m, k) => (m[k] || ['', ''])[app.getLang() === 'zh' ? 0 : 1];
   app.terrainName = h => [z(REL, h.relief_class), z(TERR, h.terrain), h.feature ? z(FEAT, h.feature) : '', h.snowcap ? (app.getLang() === 'zh' ? '雪顶' : 'snowcap') : ''].filter(Boolean).join(app.getLang() === 'zh' ? '·' : ', ');
+  // the board around the U.S.: scenery only, the tooltip says so
+  const COUNTRY = { CAN: ['加拿大', 'Canada'], MEX: ['墨西哥', 'Mexico'], CUB: ['古巴', 'Cuba'], BHS: ['巴哈马', 'The Bahamas'],
+    GTM: ['危地马拉', 'Guatemala'], BLZ: ['伯利兹', 'Belize'], HTI: ['海地', 'Haiti'], DOM: ['多米尼加', 'Dominican Republic'], JAM: ['牙买加', 'Jamaica'] };
+  const WATER = { lake: ['湖泊', 'Lake'], coast: ['近海（大陆架）', 'Coastal sea (shelf)'], ocean: ['海洋', 'Ocean'], deep: ['深海', 'Deep ocean'] };
+  app.addHit({ priority: -1, test(x, y) {
+    const b = map.boardAt(...map.toWorld(x, y));
+    if (!b) return null;
+    const zh = app.getLang() === 'zh';
+    const name = b.kind === 'foreign' ? z(COUNTRY, b.iso) || b.iso : z(WATER, b.kind);
+    const sub = b.kind === 'foreign'
+      ? (zh ? '邻国陆地，只作背景，不带统计' : 'Neighbouring land: scenery only, no statistics') + (b.elev != null ? ` · ${Math.round(b.elev)} m` : '')
+      : b.depth != null && b.kind !== 'lake' ? (zh ? `平均水深 ${fmt(-b.depth, 'int')} m` : `Mean depth ${fmt(-b.depth, 'int')} m`) : '';
+    return { tip: () => `<b>${esc(name)}</b>${sub ? `<div class="tt-sub">${esc(sub)}</div>` : ''}` };
+  } });
   app.addHit({ priority: 0, test(x, y, hover) {
     const h = map.hexAt(...map.toWorld(x, y));
     if (!h) return null;

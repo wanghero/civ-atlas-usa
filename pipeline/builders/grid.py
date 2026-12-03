@@ -14,7 +14,7 @@ INPUTS = ["interim:census_boundaries", "interim:ne_50m", "interim:ne_10m"]
 OUTPUTS = ["interim:_grid", "web:geo"]
 
 CELL = 2500.0          # raster cell size, m
-MIN_LAND = 0.05        # keep a hex if >= 5 % of it is land ...
+MIN_LAND = 0.30        # keep a hex if >= 30 % of it is U.S. county land ...
 GEOM_UNIT = 100        # geometry quantum, m
 SIMPLIFY = {"states": 400, "counties": 500, "neighbors": 2500, "lakes": 600, "rivers": 900, "roads": 1500, "rail": 1500}
 
@@ -22,7 +22,7 @@ SIMPLIFY = {"states": 400, "counties": 500, "neighbors": 2500, "lakes": 600, "ri
 def rules():
     return {
         "hex_radius_m": {"value": hexgrid.R, "desc": "Hex centre-to-corner distance; each hex covers 1,623.8 km² on an equal-area (Albers) plane."},
-        "hex_min_land_share": {"value": MIN_LAND, "desc": "A hex is part of the map if at least 5% of its area is land of a U.S. county (2.5 km raster), or if it holds the largest piece of a county that would otherwise vanish."},
+        "hex_min_land_share": {"value": MIN_LAND, "desc": "A hex is U.S. land if at least 30% of its area is land of a U.S. county (2.5 km raster), or if it holds the largest piece of a county that would otherwise vanish. Coasts are drawn as hex edges, so a lower share would push every coastline out to sea."},
         "raster_cell_m": {"value": CELL, "desc": "County shares per hex are counted on a 2.5 km raster."},
     }
 

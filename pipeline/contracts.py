@@ -4,6 +4,7 @@ TERRAINS = {"grassland", "plains", "desert", "snow"}
 RELIEF = {"flat", "hills", "mountains"}
 FEATURES = {None, "forest", "wetland", "farm", "suburb"}
 REGIONS = {"conus", "hi", "pr"}
+SURROUND_KINDS = {"foreign", "lake", "coast", "ocean", "deep"}
 IMPROVEMENTS = {None, "port", "airport", "fort"}
 
 HEX_FIELDS = ["q", "r", "region", "state", "county", "land", "coast", "elev", "relief", "terrain", "relief_class", "feature",
@@ -14,6 +15,7 @@ FILES = {
     "meta": {"type": dict, "keys": ["contract", "version", "built_at", "grid", "extent", "regions", "yields", "rules", "layers", "national"]},
     "geo": {"type": dict, "keys": ["states", "counties", "neighbors", "lakes", "rivers", "roads", "rail"]},
     "hexes": {"type": dict, "table": HEX_FIELDS},
+    "surround": {"type": dict, "table": ["q", "r", "region", "kind", "iso", "depth", "elev", "relief_class", "snowcap"], "keys": ["rects"]},
     "counties": {"type": dict, "table_prefix": ["fips", "name", "state", "x", "y"], "keys": ["meta"]},
     "lenses": {"type": list},
     "cities": {"type": dict, "keys": ["district_types", "title_rules", "cities"]},

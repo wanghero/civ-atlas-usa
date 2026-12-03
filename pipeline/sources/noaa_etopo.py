@@ -5,16 +5,18 @@ META = {
     "id": "noaa_etopo", "order": 30,
     "title": "ETOPO1 1 Arc-Minute Global Relief Model (bedrock), served by NOAA ERDDAP dataset etopo180",
     "publisher": "NOAA National Centers for Environmental Information", "year": 2009,
-    "use": "高程与海深：丘陵、山地、雪山判定；海洋深浅色",
+    "use": "高程与海深：丘陵、山地、雪山判定；近海/海洋/深海分级；邻国陆地起伏",
     "license": "Public domain (U.S. Government work)",
     "homepage": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
 }
 ERDDAP = "https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo180.csv?altitude%5B({la0}):{s}:({la1})%5D%5B({lo0}):{s}:({lo1})%5D"
-# stride 4 => every 4th arc-minute (~7 km); land hexes get ~30 samples each
+# stride 4 => every 4th arc-minute (~7 km); hexes get ~30 samples each. The boxes cover the whole drawn
+# rectangle (Lower 48 + 200 km of sea and neighbouring land; the Hawaii and Puerto Rico inset frames), because
+# sea depth and neighbour relief are drawn too.
 BOXES = {
-    "conus": (22.0, 50.5, -127.0, -64.0, 4),
-    "hi": (18.5, 22.5, -160.6, -154.5, 2),
-    "pr": (17.6, 18.7, -67.5, -65.1, 2),
+    "wide": (18.0, 55.0, -134.0, -56.0, 4),
+    "hi_wide": (17.2, 23.8, -161.8, -153.3, 2),
+    "pr_wide": (16.5, 20.0, -69.4, -63.6, 2),
 }
 
 

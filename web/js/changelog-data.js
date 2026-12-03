@@ -1,6 +1,28 @@
 // 更新记录数据（新版本加在最前面）。页面：#/changelog
 export const CHANGELOG = [
   {
+    version: '1.0.3',
+    date: '2026-12-03',
+    zh: [
+      '整张地图改成全六边形棋盘：海岸沿六边形边走，近海、海洋、深海按海深分三种蓝，五大湖等大湖是湖泊格，加拿大、墨西哥等邻国画成暗色陆地格',
+      '夏威夷和波多黎各放在带边框的插图里，周围同样是海洋格',
+      '地形改成清晰的地块：按相邻格高差做西北光照的山体阴影，农田是棋盘格，森林成片，山顶有雪',
+      '州界沿六边形边走；网格线也画到海上',
+      '县级透镜在全图按格子上色，放大后显示真实县界，小县不会消失',
+      '鼠标移到海面或邻国上会说明那是什么（邻国只作背景，不带统计）',
+      '美国陆地格改为至少 30% 是陆地才算，海岸不再向海里膨胀；比这更小的岛屿和半岛不再单独成格',
+    ],
+    en: [
+      'The whole map is now a hex board: coasts follow hex edges, sea comes in three depths, the Great Lakes are lake hexes, and Canada, Mexico and other neighbours are muted land hexes',
+      'Hawaii and Puerto Rico sit in framed insets surrounded by sea hexes',
+      'Terrain tiles are crisp, with hill shading lit from the north-west, patchwork farmland, forest stands and snowy peaks',
+      'State borders follow hex edges; the grid continues over the sea',
+      'County lenses colour whole hexes at overview and show true county shapes up close, so small counties stay visible',
+      'Hovering the sea or a neighbouring country says what it is (scenery only, no statistics)',
+      'A hex now counts as U.S. land at 30% land (was 5%), so coasts no longer swell into the sea; smaller islands and peninsulas no longer get a hex of their own',
+    ],
+  },
+  {
     version: '1.0.2',
     date: '2026-12-03',
     zh: [

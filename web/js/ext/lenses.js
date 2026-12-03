@@ -1,5 +1,5 @@
 // Lenses: county choropleths and hex yield maps, with a brushable histogram legend.
-import { hexPath } from '../art/terrain.js';
+import { hexPath, addHex } from '../art/terrain.js';
 
 // Sequential ramps: one hue, light -> dark. Diverging: two hues around a neutral grey.
 const RAMPS = {
@@ -79,20 +79,35 @@ export function register(app) {
       }
       return true;
     }
-    let any = false;
-    for (const c of D.counties) {
-      const b = c.bbox; if (!b || b[2] < box[0] || b[0] > box[2] || b[3] < box[1] || b[1] > box[3]) continue;
-      any = true;
-      const v = c[cur.field];
-      const col = sc.color(v);
-      ctx.fillStyle = col === null ? 'rgba(50,56,60,.85)' : inBrush(v) ? col : 'rgba(70,74,76,.75)';
-      ctx.fill(c.path);
-      if (col === null && V.Rpx > 2) { // hatch "no data"
-        ctx.save(); ctx.clip(c.path); ctx.strokeStyle = 'rgba(239,228,200,.25)'; ctx.lineWidth = V.px;
-        ctx.beginPath(); for (let d = b[0] - (b[3] - b[1]); d < b[2]; d += 6 * V.px) { ctx.moveTo(d, b[3]); ctx.lineTo(d + (b[3] - b[1]), b[1]); } ctx.stroke(); ctx.restore();
-      }
+    // county lenses on a hex board: every land hex takes its dominant county's colour; from close zoom the true
+    // county shapes are painted on top, clipped to the land hexes, so counties smaller than a hex stay visible
+    const R = D.R, hexes = map.hexesIn(...box);
+    if (!hexes.length) return false;
+    const fillFor = c => {
+      const v = c ? c[cur.field] : null, col = c ? sc.color(v) : null;
+      return col === null ? 'rgba(50,56,60,.85)' : inBrush(v) ? col : 'rgba(70,74,76,.75)';
+    };
+    for (const h of hexes) {
+      ctx.fillStyle = fillFor(D.countyByFips.get(h.county));
+      hexPath(ctx, h.u, h.v, R + V.px * 0.6); ctx.fill();
     }
-    if (V.Rpx > 2.5) { ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(22,36,47,.35)'; ctx.lineWidth = V.px * 0.6; for (const c of D.counties) { const b = c.bbox; if (b && !(b[2] < box[0] || b[0] > box[2] || b[3] < box[1] || b[1] > box[3])) ctx.stroke(c.path); } }
+    const any = true;
+    if (V.Rpx >= 14) {
+      const clip = new Path2D();
+      for (const h of hexes) addHex(clip, h.u, h.v, R + V.px * 0.6);
+      ctx.save(); ctx.clip(clip);
+      for (const c of D.counties) {
+        const b = c.bbox; if (!b || b[2] < box[0] || b[0] > box[2] || b[3] < box[1] || b[1] > box[3]) continue;
+        ctx.fillStyle = fillFor(c); ctx.fill(c.path);
+        if (sc.color(c[cur.field]) === null) { // hatch "no data"
+          ctx.save(); ctx.clip(c.path); ctx.strokeStyle = 'rgba(239,228,200,.25)'; ctx.lineWidth = V.px;
+          ctx.beginPath(); for (let d = b[0] - (b[3] - b[1]); d < b[2]; d += 6 * V.px) { ctx.moveTo(d, b[3]); ctx.lineTo(d + (b[3] - b[1]), b[1]); } ctx.stroke(); ctx.restore();
+        }
+      }
+      ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(22,36,47,.35)'; ctx.lineWidth = V.px * 0.6;
+      for (const c of D.counties) { const b = c.bbox; if (b && !(b[2] < box[0] || b[0] > box[2] || b[3] < box[1] || b[1] > box[3])) ctx.stroke(c.path); }
+      ctx.restore();
+    }
     return any;
   } });
 
@@ -198,9 +213,9 @@ export function register(app) {
       return { tip: () => `<b>${app.fmt(h[cur.field], cur.format)}</b><div class="tt-sub">${esc(app.L(cur, 'title'))} · ${t('estimate')}</div>`, activate: () => app.openHex(h) };
     }
     const h = map.hexAt(u, v);
-    let c = h ? D.countyByFips.get(h.county) : null;
-    if (!c || !hitCtx.isPointInPath(c.path, u, v)) {
-      c = null;
+    if (!h) return null;  // only land hexes carry county colours
+    let c = D.countyByFips.get(h.county) || null;
+    if (map.cam.s * D.R >= 14 && c && !hitCtx.isPointInPath(c.path, u, v)) {  // close zoom: the county under the pointer
       for (const cc of D.counties) { const b = cc.bbox; if (b && u >= b[0] && u <= b[2] && v >= b[1] && v <= b[3] && hitCtx.isPointInPath(cc.path, u, v)) { c = cc; break; } }
     }
     if (!c) return null;

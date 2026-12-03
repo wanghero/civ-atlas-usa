@@ -108,7 +108,7 @@ def build():
     for box, rows in E["boxes"].items():
         for lon, lat, z in rows:
             reg = proj.region_of_point(lon, lat)
-            if reg is None:
+            if reg is None or (box == "wide") != (reg == "conus"):  # each box serves one region (no duplicates)
                 continue
             x, y = proj.REGIONS[reg].forward(lon, lat)
             h = hexgrid.locate(x, y)

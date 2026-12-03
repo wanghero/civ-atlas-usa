@@ -34,23 +34,34 @@ export class MapView {
   emit(ev, a) { (this.listeners[ev] || []).forEach(f => f(a)); }
 
   _buildIndex() {
-    // bucket hexes by 200 km cells for tile queries
+    // bucket hexes by 200 km cells for tile queries (U.S. hexes and the surrounding board separately)
     this.B = 200000;
-    this.buckets = new Map();
-    for (const h of this.D.hexes) {
-      const k = Math.floor(h.u / this.B) + ',' + Math.floor(h.v / this.B);
-      if (!this.buckets.has(k)) this.buckets.set(k, []);
-      this.buckets.get(k).push(h);
-    }
+    const bucket = list => {
+      const m = new Map();
+      for (const h of list) {
+        const k = Math.floor(h.u / this.B) + ',' + Math.floor(h.v / this.B);
+        if (!m.has(k)) m.set(k, []);
+        m.get(k).push(h);
+      }
+      return m;
+    };
+    this.buckets = bucket(this.D.hexes);
+    this.sbuckets = bucket(this.D.surround || []);
   }
-  hexesIn(u0, v0, u1, v1) {
+  _query(buckets, u0, v0, u1, v1) {
     const out = [], pad = this.R * 1.4;
     for (let bx = Math.floor((u0 - pad) / this.B); bx <= Math.floor((u1 + pad) / this.B); bx++)
       for (let by = Math.floor((v0 - pad) / this.B); by <= Math.floor((v1 + pad) / this.B); by++) {
-        const b = this.buckets.get(bx + ',' + by);
+        const b = buckets.get(bx + ',' + by);
         if (b) for (const h of b) if (h.u > u0 - pad && h.u < u1 + pad && h.v > v0 - pad && h.v < v1 + pad) out.push(h);
       }
     return out;
+  }
+  hexesIn(u0, v0, u1, v1) { return this._query(this.buckets, u0, v0, u1, v1); }
+  surroundIn(u0, v0, u1, v1) { return this._query(this.sbuckets, u0, v0, u1, v1); }
+  boardAt(u, v) {
+    const [q, r] = locate(u, -v, this.R);
+    return this.D.surroundByKey?.get(key(q, r)) || null;
   }
   hexAt(u, v) {
     const [q, r] = locate(u, -v, this.R);
@@ -218,77 +229,52 @@ export class MapView {
 
   _paintBase(ctx, V) {
     const D = this.D, px = V.px, R = this.R;
-    const box = [V.u0, V.v0, V.u1, V.v1];
-    const hit = b => !(b[2] < box[0] || b[0] > box[2] || b[3] < box[1] || b[1] > box[3]);
-    // sea texture: faint swell lines
-    ctx.fillStyle = T.OCEAN; ctx.fillRect(V.u0, V.v0, V.u1 - V.u0, V.v1 - V.v0);
-    if (V.Rpx > 4) {
-      ctx.strokeStyle = '#ffffff0d'; ctx.lineWidth = px;
-      const step = 30 * px * 4;
-      const sy = Math.floor(V.v0 / step) * step;
-      ctx.beginPath();
-      for (let y = sy; y < V.v1; y += step) for (let x = Math.floor(V.u0 / (step * 3)) * step * 3; x < V.u1; x += step * 3) {
-        const o = ((Math.floor(y / step) % 2) * step * 1.5);
-        ctx.moveTo(x + o, y); ctx.quadraticCurveTo(x + o + step * 0.5, y - step * 0.18, x + o + step, y);
-      }
-      ctx.stroke();
-    }
-    // neighbouring countries
-    // conus neighbours first, then each inset frame is cleared and gets its own neighbours (clipped to the frame)
-    const frames = Object.entries(D.meta.regions).filter(([k, r]) => k !== 'conus' && r.frame)
-      .map(([k, r]) => { const f = r.frame, p = 30000; return [k, f[0] - p, -f[3] - p, f[2] - f[0] + p * 2, f[3] - f[1] + p * 2]; });
-    const drawN = (region) => {
-      for (const n of D.neighbors) if (n.region === region && hit(n.bbox)) { ctx.fillStyle = T.NEIGHBOR_LAND; ctx.fill(n.path); ctx.strokeStyle = '#ffffff22'; ctx.lineWidth = px; ctx.stroke(n.path); }
-    };
-    drawN('conus');
-    for (const [k, x, y, w, h] of frames) {
-      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-      ctx.fillStyle = T.OCEAN; ctx.fillRect(x, y, w, h);
-      drawN(k);
-      ctx.restore();
-    }
-    // coastal shallows (three soft strokes)
-    const states = D.states.filter(s => s.bbox && hit([s.bbox[0] - 40 * px, s.bbox[1] - 40 * px, s.bbox[2] + 40 * px, s.bbox[3] + 40 * px]));
-    if (!states.length) return;
-    ctx.lineJoin = 'round';
-    for (const [w, c] of [[14, '#2a52634d'], [8, '#3a6a7a66'], [3.5, '#5d8e9a80']]) {
-      ctx.strokeStyle = c; ctx.lineWidth = w * px;
-      for (const s of states) ctx.stroke(s.path);
-    }
-    // land, clipped to true coastlines so coasts stay smooth
-    ctx.save();
-    const clip = new Path2D();
-    for (const s of states) clip.addPath(s.path);
-    ctx.clip(clip);
-    ctx.fillStyle = '#a99d6a'; ctx.fillRect(V.u0, V.v0, V.u1 - V.u0, V.v1 - V.v0);
+    const box = [V.u0, V.v0, V.v1, V.v1];
+    const hit = b => !(b[2] < V.u0 || b[0] > V.u1 || b[3] < V.v0 || b[1] > V.v1);
+    // off the board
+    ctx.fillStyle = T.VOID; ctx.fillRect(V.u0, V.v0, V.u1 - V.u0, V.v1 - V.v0);
+    const board = this.surroundIn(V.u0, V.v0, V.u1, V.v1);
     const hexes = this.hexesIn(V.u0, V.v0, V.u1, V.v1);
+    // 1. water tiles
+    const water = board.filter(b => b.kind !== 'foreign'), foreign = board.filter(b => b.kind === 'foreign');
+    for (const b of water) T.paintBase(ctx, b, R, px);
+    for (const b of water) T.paintWater(ctx, b, R, px);
+    // 2. surf along the coast (the land tiles drawn next cover its inner half)
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (V.Rpx > 2) for (const [w, c] of [[Math.min(16, V.Rpx * 0.45), '#9fd2e21c'], [Math.min(7, V.Rpx * 0.2), '#d8f0f533']]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w * px; ctx.stroke(D.coastPath);
+    }
+    // 3. land tiles: neighbours (muted) and the U.S.
+    for (const b of foreign) T.paintBase(ctx, b, R, px);
     for (const h of hexes) T.paintBase(ctx, h, R, px);
+    for (const b of foreign) T.paintWash(ctx, b, R, px);
     for (const h of hexes) T.paintWash(ctx, h, R, px);
-    // lakes and rivers under the relief glyphs
+    // 4. small lakes and rivers, kept inside U.S. land tiles (lakes big enough to be hexes are already water tiles)
+    const clip = new Path2D();
+    for (const h of hexes) T.addHex(clip, h.u, h.v, R + px * 0.7);
+    ctx.save(); ctx.clip(clip);
     ctx.fillStyle = T.LAKE;
-    for (const l of D.lakes) if (hit(l.bbox)) ctx.fill(l.path);
+    for (const l of D.lakes) if (hit(l.bbox) && Math.hypot(l.bbox[2] - l.bbox[0], l.bbox[3] - l.bbox[1]) < 250000) ctx.fill(l.path);
     ctx.strokeStyle = T.RIVER; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const zoomK = Math.min(3, 1 + Math.max(0, V.Rpx - 10) / 30);
     for (const r of D.rivers) {
-      ctx.lineWidth = (r.rank <= 3 ? 2.4 : r.rank <= 6 ? 1.6 : 1.1) * zoomK * px;
+      ctx.lineWidth = (r.rank <= 3 ? 2.6 : r.rank <= 6 ? 1.7 : 1.15) * zoomK * px;
       ctx.stroke(r.path);
     }
-    const order = hexes.slice().sort((a, b) => a.v - b.v);
-    for (const h of order) T.paintDetail(ctx, h, R, px);
     ctx.restore();
-    // lake shorelines
-    ctx.strokeStyle = '#d8cfae55'; ctx.lineWidth = px;
-    for (const l of D.lakes) if (hit(l.bbox)) ctx.stroke(l.path);
-    // coastline ink
-    ctx.strokeStyle = '#1a2c38'; ctx.lineWidth = 1.1 * px;
-    for (const s of states) ctx.stroke(s.path);
-    // inset frames
-    ctx.setLineDash([6 * px, 4 * px]); ctx.strokeStyle = '#efe4c855'; ctx.lineWidth = px;
-    for (const [k, reg] of Object.entries(D.meta.regions)) if (k !== 'conus' && reg.frame) {
-      const f = reg.frame, pad = 30000;
-      ctx.strokeRect(f[0] - pad, -f[3] - pad, f[2] - f[0] + pad * 2, f[3] - f[1] + pad * 2);
+    // 5. glyphs, back to front
+    const order = foreign.concat(hexes).sort((a, b) => a.v - b.v);
+    for (const h of order) T.paintDetail(ctx, h, R, px);
+    // 6. coastline ink and the national border
+    ctx.strokeStyle = T.COAST_INK; ctx.lineWidth = Math.max(1.2, Math.min(2.6, V.Rpx * 0.08)) * px;
+    ctx.stroke(D.coastPath);
+    ctx.strokeStyle = '#efe4c8b0'; ctx.lineWidth = Math.max(1, Math.min(2.2, V.Rpx * 0.07)) * px;
+    ctx.setLineDash([4 * px, 3 * px]); ctx.stroke(D.borderPath); ctx.setLineDash([]);
+    // 7. inset frames (Hawaii, Puerto Rico)
+    ctx.strokeStyle = '#efe4c899'; ctx.lineWidth = 1.5 * px;
+    for (const [k, f] of Object.entries(D.boardRects || {})) if (k !== 'conus') {
+      ctx.strokeRect(f[0], -f[3], f[2] - f[0], f[3] - f[1]);
     }
-    ctx.setLineDash([]);
   }
 
   // ---------- input ----------
