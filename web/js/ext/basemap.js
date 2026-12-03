@@ -1,0 +1,184 @@
+// Basemap overlays: state & county lines, hex grid, roads/rail, city territory; hex inspector; layer panel.
+import { locate, key } from '../core/hex.js';
+import { hexPath } from '../art/terrain.js';
+
+export function register(app) {
+  const { map, D, t, esc, fmt } = app;
+  const R = D.R;
+
+  // territory edges per hex, computed once
+  const edges = [];
+  for (const h of D.hexes) {
+    if (!h.city) continue;
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 3 * i, d = R * Math.sqrt(3);
+      const [q, r] = locate(h.u + Math.cos(a) * d, -(h.v + Math.sin(a) * d), R);
+      const n = D.hexByKey.get(key(q, r));
+      if (n && n.city === h.city) continue;
+      const a0 = Math.PI / 180 * (60 * i - 30), a1 = Math.PI / 180 * (60 * i + 30);
+      edges.push({ h, c: h.city, x0: h.u + R * Math.cos(a0), y0: h.v + R * Math.sin(a0), x1: h.u + R * Math.cos(a1), y1: h.v + R * Math.sin(a1) });
+    }
+  }
+  const inBox = (V, u, v, pad) => u > V.u0 - pad && u < V.u1 + pad && v > V.v0 - pad && v < V.v1 + pad;
+
+  map.addLayer({ id: 'territory', toggle: true, defaultOn: true, label: 'layer_territory', tile: 'overlay', order: 20,
+    draw(ctx, V) {
+      if (V.Rpx < 1.5) return false;
+      const px = V.px;
+      ctx.lineCap = 'round';
+      const byCity = new Map();
+      for (const e of edges) if (inBox(V, e.h.u, e.h.v, R * 2)) { if (!byCity.has(e.c)) byCity.set(e.c, []); byCity.get(e.c).push(e); }
+      if (!byCity.size) return false;
+      for (const [cid, es] of byCity) {
+        const c = D.cityById.get(cid); if (!c) continue;
+        if (c.tier < 2 && V.Rpx < 5) continue;
+        // inner tint
+        const hs = D.cityHexes.get(cid) || [];
+        ctx.fillStyle = `hsla(${c.hue} 60% 55% / ${V.Rpx > 8 ? 0.1 : 0.16})`;
+        for (const h of hs) if (inBox(V, h.u, h.v, R * 2)) { hexPath(ctx, h.u, h.v, R); ctx.fill(); }
+        ctx.strokeStyle = `hsl(${c.hue} 70% 62%)`;
+        ctx.lineWidth = Math.max(1.4 * px, Math.min(3.2 * px, R * 0.06));
+        ctx.beginPath();
+        for (const e of es) { ctx.moveTo(e.x0, e.y0); ctx.lineTo(e.x1, e.y1); }
+        ctx.stroke();
+      }
+    } });
+
+  map.addLayer({ id: 'grid', toggle: true, defaultOn: true, label: 'layer_grid', tile: 'overlay', order: 5,
+    draw(ctx, V) {
+      if (V.Rpx < 7) return false;
+      ctx.strokeStyle = `rgba(22,36,47,${Math.min(0.22, (V.Rpx - 7) / 60)})`; ctx.lineWidth = V.px;
+      ctx.beginPath();
+      for (const h of map.hexesIn(V.u0, V.v0, V.u1, V.v1)) {
+        for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30), x = h.u + R * Math.cos(a), y = h.v + R * Math.sin(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.closePath();
+      }
+      ctx.stroke();
+    } });
+
+  map.addLayer({ id: 'counties', toggle: true, defaultOn: false, label: 'layer_borders', tile: 'overlay', order: 8,
+    draw(ctx, V) {
+      if (V.Rpx < 3) return false;
+      ctx.strokeStyle = 'rgba(30,24,16,.28)'; ctx.lineWidth = V.px * 0.8;
+      for (const c of D.counties) if (c.bbox && !(c.bbox[2] < V.u0 || c.bbox[0] > V.u1 || c.bbox[3] < V.v0 || c.bbox[1] > V.v1)) ctx.stroke(c.path);
+    } });
+
+  map.addLayer({ id: 'roads', toggle: true, defaultOn: false, label: 'layer_roads', tile: 'overlay', order: 4,
+    draw(ctx, V) {
+      if (V.Rpx < 4) return false;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(60,40,30,.42)'; ctx.lineWidth = V.px * 1.6; ctx.setLineDash([V.px * 5, V.px * 3]); ctx.stroke(D.rail);
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(240,226,190,.55)'; ctx.lineWidth = V.px * 1.6; ctx.stroke(D.roads.major);
+      if (V.Rpx > 10) { ctx.lineWidth = V.px; ctx.strokeStyle = 'rgba(240,226,190,.35)'; ctx.stroke(D.roads.minor); }
+    } });
+
+  // state borders always drawn, above lens fills
+  map.addLayer({ id: 'states', tile: 'overlay', order: 30,
+    draw(ctx, V) {
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(22,30,36,.55)'; ctx.lineWidth = Math.max(1.2, Math.min(2.4, V.Rpx / 6)) * V.px;
+      for (const s of D.states) if (s.bbox && !(s.bbox[2] < V.u0 || s.bbox[0] > V.u1 || s.bbox[3] < V.v0 || s.bbox[1] > V.v1)) ctx.stroke(s.path);
+      // state abbreviations at mid zoom
+      if (V.Rpx > 1.6 && V.Rpx < 14) {
+        ctx.font = `600 ${12 * V.px}px Iowan Old Style, Palatino, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(30,25,18,.5)';
+        for (const s of D.states) if (s.bbox) {
+          const cu = (s.bbox[0] + s.bbox[2]) / 2, cv = (s.bbox[1] + s.bbox[3]) / 2;
+          if (cu > V.u0 && cu < V.u1 && cv > V.v0 && cv < V.v1 && (s.bbox[2] - s.bbox[0]) * V.s > 26) ctx.fillText(s.abbr, cu, cv + 30000);
+        }
+      }
+    } });
+
+  // hovered hex outline
+  let hoverHex = null;
+  map.on('hover', p => {
+    const h = p ? map.hexAt(...map.toWorld(p.x, p.y)) : null;
+    if (h !== hoverHex) { hoverHex = h; map.redraw(); }
+  });
+  map.addLayer({ id: 'hover', order: 90,
+    draw(ctx, V) {
+      if (!hoverHex || V.offscreen || V.Rpx < 4) return;
+      const [x, y] = V.S(hoverHex.u, hoverHex.v);
+      ctx.strokeStyle = '#efe4c8cc'; ctx.lineWidth = 1.5;
+      hexPath(ctx, x, y, V.Rpx); ctx.stroke();
+    } });
+
+  // hex inspector: lowest-priority click target
+  const TERR = { grassland: ['草原', 'Grassland'], plains: ['平原', 'Plains'], desert: ['荒漠', 'Desert'], tundra: ['苔原', 'Tundra'], snow: ['雪原', 'Snow'] };
+  const REL = { flat: ['', ''], hills: ['丘陵', 'Hills'], mountains: ['山地', 'Mountains'] };
+  const FEAT = { forest: ['森林', 'Forest'], wetland: ['湿地', 'Wetland'], farm: ['农田', 'Farmland'], suburb: ['郊区', 'Suburbs'] };
+  const z = (m, k) => (m[k] || ['', ''])[app.getLang() === 'zh' ? 0 : 1];
+  app.terrainName = h => [z(REL, h.relief_class), z(TERR, h.terrain), h.feature ? z(FEAT, h.feature) : '', h.snowcap ? (app.getLang() === 'zh' ? '雪顶' : 'snowcap') : ''].filter(Boolean).join(app.getLang() === 'zh' ? '·' : ', ');
+  app.addHit({ priority: 0, test(x, y, hover) {
+    const h = map.hexAt(...map.toWorld(x, y));
+    if (!h) return null;
+    return {
+      tip: () => {
+        const c = D.countyByFips.get(h.county);
+        return `<b>${esc(c ? c.name : '')}${c ? ', ' + esc(c.state) : ''}</b><div class="tt-sub">${esc(app.terrainName(h))}${h.elev !== null ? ' · ' + Math.round(h.elev) + ' m' : ''}</div>`;
+      },
+      activate: () => openHex(h),
+    };
+  } });
+
+  function openHex(h) {
+    const c = D.countyByFips.get(h.county);
+    const city = h.city ? D.cityById.get(h.city) : null;
+    const yl = { gold: h.gold, food: h.food, production: h.production, science: h.science, culture: h.culture };
+    const LCN = { forest: '森林', crop: '耕地', pasture: '牧草地', grass: '草地', tundra: '苔原', shrub: '灌丛', wetland: '湿地', developed: '建成区', barren: '裸地', water: '水体', ice: '冰雪' };
+    const lc = h.lc ? Object.entries(h.lc).filter(e => e[1] > 0.02).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
+    app.drawer.open({
+      title: esc(app.terrainName(h)),
+      sub: `${t('hex_info')} ${h.q},${h.r} · ${c ? esc(c.name) + ', ' + esc(c.state) : ''}`,
+      html: `
+        ${app.yieldsHTML(yl, ['gold', 'food', 'production', 'science', 'culture'])}
+        <p class="cap">${t('hex_alloc_note')}</p>
+        <dl class="kv">
+          <dt>${t('population')}</dt><dd>${app.fv(h.pop, 'int', true)}</dd>
+          <dt>${t('elevation')}</dt><dd>${h.elev === null ? t('no_data') : Math.round(h.elev).toLocaleString() + ' m'}${h.relief !== null ? ` (±${Math.round(h.relief)} m)` : ''}</dd>
+          <dt>${t('land_share')}</dt><dd>${Math.round(h.land * 100)}%</dd>
+          ${lc.map(([k, v]) => `<dt>${esc(app.getLang() === 'zh' ? (LCN[k] || k) : k)} (NLCD)</dt><dd>${Math.round(v * 100)}%</dd>`).join('')}
+        </dl>
+        ${app.cite(['noaa_etopo', 'mrlc_nlcd', 'census_cenpop'])}
+        <div class="row" style="margin-top:12px">
+          ${c ? `<button class="btn" data-county="${c.fips}">${t('county')}：${esc(c.name)}</button>` : ''}
+          ${city ? `<button class="btn primary" data-city="${city.id}">${t('open_city')}：${esc(city.short)}</button>` : ''}
+        </div>`,
+    });
+    const b = app.drawer.body();
+    b.querySelector('[data-city]')?.addEventListener('click', () => app.go('city', city.id));
+    b.querySelector('[data-county]')?.addEventListener('click', () => app.go('county', c.fips));
+  }
+  app.openHex = openHex;
+
+  // county card
+  app.route('county', (fips) => {
+    const c = D.countyByFips.get(fips);
+    if (!c) return;
+    app.select('counties', new Set([fips]), 'route');
+    const M = D.countyMeta;
+    const rows = Object.entries(M).filter(([k]) => c[k] !== undefined).map(([k, m]) =>
+      `<dt>${esc(app.L(m))}</dt><dd>${typeof c[k] === 'number' ? app.fv(c[k], m.format, (c.est || []).includes(k)) : esc(c[k] ?? t('no_data'))}</dd>`).join('');
+    app.drawer.open({ title: esc(c.name) + ', ' + esc(c.state), sub: `${t('county')} · FIPS ${fips}`,
+      html: `${app.yieldsHTML({ gold: c.gdp, food: c.food, production: c.production, science: c.science, culture: c.culture }, c.est || [])}
+        <dl class="kv">${rows}</dl><p class="cap">${t('estimated_note')}</p>
+        ${c.cbsa && D.cityById.get(c.cbsa) ? `<button class="btn primary" data-city>${t('open_city')}：${esc(D.cityById.get(c.cbsa).short)}</button>` : ''}`,
+      onClose: () => app.select(null, null) });
+    app.drawer.body().querySelector('[data-city]')?.addEventListener('click', () => app.go('city', c.cbsa));
+    if (c.bbox) app.flyToBox(c.bbox, 120);
+  });
+
+  // layers panel
+  const svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>';
+  app.rail.add({ order: 40, id: 'layers', label: 'layers', svg, onClick: () => app.go('layers') });
+  app.route('layers', () => {
+    app.rail.press('layers');
+    const list = map.layers.filter(l => l.toggle);
+    const body = app.drawer.open({ title: t('layers'), html: `<div class="chips" style="flex-direction:column;align-items:stretch">${list.map(l =>
+      `<label class="chk"><input type="checkbox" data-l="${l.id}" ${l.on ? 'checked' : ''}> ${t(l.label)}</label>`).join('')}</div>
+      <div class="row" style="margin-top:14px"><button class="btn" data-home>${t('reset_view')}</button></div>`, onClose: () => app.rail.press(null) });
+    body.querySelectorAll('input[data-l]').forEach(i => i.onchange = () => { map.setLayer(i.dataset.l, i.checked); app.replace(); });
+    body.querySelector('[data-home]').onclick = () => app.home();
+  });
+}

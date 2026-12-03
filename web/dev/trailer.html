@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trailer generator · 预告片生成器</title>
+<link rel="stylesheet" href="../css/app.css">
+<style>
+  html, body { overflow: auto; }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 24px 60px; }
+  h1 { font: 600 32px var(--serif); margin: 0 0 6px; }
+  #preview { width: 100%; aspect-ratio: 16/9; background: #152b3a; border-radius: 10px; display: block; margin: 14px 0; }
+  #stage { position: absolute; left: -10000px; top: 0; width: 1280px; height: 720px; border: 0; }
+  progress { width: 100%; height: 8px; }
+  .status { min-height: 1.5em; color: var(--paper-2); }
+</style>
+</head>
+<body>
+<main>
+  <h1>预告片生成器 · Trailer generator</h1>
+  <p class="cap">在浏览器里逐帧渲染 30 秒 1920×1080、30 fps 的地图漫游，用 WebCodecs 编码 H.264，配乐由代码实时合成（AAC），最后在页面内封装成 MP4。需要 Chrome 或 Edge。Renders a 30 s 1080p tour of the map frame by frame, encodes H.264 + AAC with WebCodecs and muxes an MP4 in the page. Needs Chrome or Edge. <a href="../index.html">回到地图 · Back to map</a></p>
+  <div class="row"><button class="btn primary" id="go" disabled>生成 MP4 · Render MP4</button><button class="btn" id="listen" disabled>试听配乐 · Play music</button><a class="btn" id="dl" hidden download="civ-atlas-usa-trailer.mp4">下载 MP4 · Download</a><a class="btn" id="dlwav" hidden download="civ-atlas-usa-music.wav">下载配乐 WAV</a></div>
+  <canvas id="preview" width="1920" height="1080"></canvas>
+  <progress id="prog" max="1" value="0"></progress>
+  <p class="status" id="status">正在载入地图… Loading the map…</p>
+  <iframe id="stage" src="../index.html#/map?layers=grid,territory,improvements,wonders" title="map renderer" aria-hidden="true"></iframe>
+</main>
+<script type="module">
+import { muxMP4 } from '../js/dev/mp4.js';
+import { renderMusic, wavBlob } from '../js/dev/music.js';
+
+const W = 1920, H = 1080, FPS = 30, SECONDS = 30, N = FPS * SECONDS;
+const $ = id => document.getElementById(id);
+const status = s => $('status').textContent = s;
+const preview = $('preview'), pctx = preview.getContext('2d');
+
+if (!('VideoEncoder' in window)) { status('这个浏览器不支持 WebCodecs，请用 Chrome 或 Edge 打开。This browser lacks WebCodecs; open in Chrome or Edge.'); throw new Error('no webcodecs'); }
+
+const frame = $('stage');
+let civ;
+await new Promise(res => { const tick = () => { civ = frame.contentWindow.civ; if (civ && civ.D) res(); else setTimeout(tick, 200); }; tick(); });
+await new Promise(r => setTimeout(r, 800));
+const { D, map } = civ;
+const city = n => D.cities.find(c => c.short === n);
+const den = city('Denver'), nyc = city('New York'), hou = city('Houston');
+const e = D.meta.extent;
+const fitS = Math.min(W / (e[2] - e[0]), H / (e[3] - e[1])) * 0.92;
+const home = { u: (e[0] + e[2]) / 2, v: -(e[1] + e[3]) / 2, s: fitS };
+const conus = { u: 0, v: -1700000, s: W / 5200000 };
+
+// camera keyframes (seconds), captions, and layer/lens cues
+const KEYS = [
+  [0, home], [4.5, conus],
+  [6, { u: den.u - 180000, v: den.v, s: 0.0022 }], [10.5, { u: den.u - 60000, v: den.v + 30000, s: 0.0055 }],
+  [12.5, { u: nyc.u - 150000, v: nyc.v + 120000, s: 0.0016 }], [16.5, { u: nyc.u - 250000, v: nyc.v + 200000, s: 0.0024 }],
+  [18.5, { u: hou.u + 500000, v: hou.v - 350000, s: 0.00042 }], [22.5, { u: hou.u + 600000, v: hou.v - 450000, s: 0.0005 }],
+  [24.5, conus], [27, conus], [30, { ...conus, s: conus.s * 1.03 }],
+];
+const zh = civ.getLang() === 'zh';
+const CAPS = [
+  [0.4, 4.6, zh ? '美利坚 · 开放数据六边形地图' : 'The United States, as an open-data hex atlas', zh ? '6,264 个 25 公里六边形 · 32 个官方数据源' : '6,264 hexes of 25 km · 32 official sources'],
+  [6, 11, zh ? '地形来自 NOAA 高程与 NLCD 土地覆盖' : 'Terrain from NOAA elevation and NLCD land cover', zh ? '落基山脉 · 雪线以上画雪顶' : 'The Rockies · snowcaps above the snow line'],
+  [12.5, 17.5, zh ? '城市按人口从村庄长成天际线' : 'Cities grow from villages to skylines', zh ? '旗帜上的五项产出来自 BEA 与 BLS' : 'Banner yields from BEA and BLS'],
+  [18.5, 23.5, zh ? '贸易路线：FAF5 货运量最大的都会区对' : 'Trade routes: the largest FAF5 freight flows', zh ? '墨西哥湾石化走廊' : 'The Gulf Coast petrochemical corridor'],
+  [24.5, 30, zh ? '28 个县级透镜 · 每个数字都能追溯到源文件' : '28 county lenses · every number traces to a file', zh ? '家庭收入中位数（ACS 2020–2024）' : 'Median household income (ACS 2020–2024)'],
+];
+const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+function camAt(t) {
+  let i = 0;
+  while (i < KEYS.length - 2 && KEYS[i + 1][0] <= t) i++;
+  const [t0, a] = KEYS[i], [t1, b] = KEYS[i + 1];
+  const k = ease(Math.max(0, Math.min(1, (t - t0) / (t1 - t0))));
+  return { u: a.u + (b.u - a.u) * k, v: a.v + (b.v - a.v) * k, s: Math.exp(Math.log(a.s) + (Math.log(b.s) - Math.log(a.s)) * k) };
+}
+function cues(t) {
+  map.layer('trade') && map.setLayer('trade', t >= 18 && t < 24.3);
+  const lens = t >= 24.5 ? 'income' : null;
+  if ((civ.state.lens || null) !== lens) civ.setLens(lens, true);
+}
+function caption(ctx, t) {
+  for (const [a, b, title, sub] of CAPS) {
+    if (t < a || t > b) continue;
+    const al = Math.min(1, (t - a) / 0.6, (b - t) / 0.6);
+    ctx.save(); ctx.globalAlpha = al;
+    const g = ctx.createLinearGradient(0, H - 260, 0, H);
+    g.addColorStop(0, 'rgba(21,43,58,0)'); g.addColorStop(1, 'rgba(21,43,58,.88)');
+    ctx.fillStyle = g; ctx.fillRect(0, H - 260, W, 260);
+    ctx.fillStyle = '#efe4c8'; ctx.font = '600 54px "Iowan Old Style", Palatino, "Songti SC", serif'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(title, 96, H - 120);
+    ctx.fillStyle = '#d4a64a'; ctx.font = '30px "Avenir Next", "PingFang SC", system-ui, sans-serif';
+    ctx.fillText(sub, 98, H - 72);
+    ctx.restore();
+  }
+}
+function drawFrame(ctx, i) {
+  const t = i / FPS;
+  cues(t);
+  const cam = camAt(t);
+  cam.time = t * 1000;
+  map.renderTo(ctx, W, H, cam, 1);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  caption(ctx, t);
+}
+drawFrame(pctx, 0);
+$('go').disabled = false; $('listen').disabled = false;
+status(zh ? '准备好了。生成约需 1–4 分钟（取决于电脑速度），期间请保持本页在前台。' : 'Ready. Rendering takes 1–4 minutes; keep this tab in front.');
+
+let music = null;
+async function getMusic() { if (!music) { status('合成配乐… Synthesising music…'); music = await renderMusic(SECONDS, 48000); } return music; }
+$('listen').onclick = async () => {
+  const buf = await getMusic();
+  const ac = new AudioContext(); const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination); src.start();
+  $('dlwav').href = URL.createObjectURL(wavBlob(buf)); $('dlwav').hidden = false;
+  status(zh ? '正在播放配乐。' : 'Playing the music.');
+};
+
+$('go').onclick = async () => {
+  $('go').disabled = true; $('dl').hidden = true;
+  const vcfg = { codec: 'avc1.640028', width: W, height: H, bitrate: 12_000_000, framerate: FPS, avc: { format: 'avc' } };
+  const vs = await VideoEncoder.isConfigSupported(vcfg);
+  if (!vs.supported) { status('不支持 H.264 1080p 编码。H.264 1080p encoding is not supported here.'); return; }
+  const video = { width: W, height: H, timescale: 3000, avcC: null, samples: [] };
+  const venc = new VideoEncoder({
+    output: (chunk, meta) => {
+      if (meta && meta.decoderConfig && meta.decoderConfig.description && !video.avcC) video.avcC = meta.decoderConfig.description;
+      const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
+      video.samples.push({ data, dur: 100, key: chunk.type === 'key' });
+    },
+    error: err => status('视频编码出错 Video encoder error: ' + err.message),
+  });
+  venc.configure(vcfg);
+  const off = document.createElement('canvas'); off.width = W; off.height = H;
+  const octx = off.getContext('2d');
+  const t0 = performance.now();
+  for (let i = 0; i < N; i++) {
+    drawFrame(octx, i);
+    const vf = new VideoFrame(off, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+    venc.encode(vf, { keyFrame: i % (FPS * 2) === 0 });
+    vf.close();
+    if (i % 3 === 0) pctx.drawImage(off, 0, 0);
+    $('prog').value = (i + 1) / N * 0.9;
+    if (i % 10 === 0) status(`${zh ? '渲染帧' : 'Frame'} ${i + 1} / ${N} · ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+    while (venc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5));
+    if (i % 5 === 0) await new Promise(r => setTimeout(r, 0));
+  }
+  await venc.flush(); venc.close();
+  cues(0);
+
+  // audio
+  let audio = null;
+  const buf = await getMusic();
+  const acfg = { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 };
+  const as = 'AudioEncoder' in window ? await AudioEncoder.isConfigSupported(acfg).catch(() => ({ supported: false })) : { supported: false };
+  if (as.supported) {
+    status(zh ? '编码配乐…' : 'Encoding music…');
+    audio = { rate: 48000, channels: 2, asc: null, samples: [] };
+    const aenc = new AudioEncoder({
+      output: (chunk, meta) => {
+        if (meta && meta.decoderConfig && meta.decoderConfig.description && !audio.asc) audio.asc = meta.decoderConfig.description;
+        const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
+        audio.samples.push({ data, dur: 1024 });
+      },
+      error: err => status('音频编码出错 Audio encoder error: ' + err.message),
+    });
+    aenc.configure(acfg);
+    const L = buf.getChannelData(0), R = buf.getChannelData(1);
+    for (let o = 0; o < buf.length; o += 4800) {
+      const n = Math.min(4800, buf.length - o);
+      const planar = new Float32Array(n * 2); planar.set(L.subarray(o, o + n), 0); planar.set(R.subarray(o, o + n), n);
+      const ad = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(o / 48000 * 1e6), data: planar });
+      aenc.encode(ad); ad.close();
+    }
+    await aenc.flush(); aenc.close();
+    if (!audio.asc) audio.asc = new Uint8Array([0x11, 0x90]); // AAC-LC, 48 kHz, stereo
+  }
+  const blob = muxMP4(video, audio);
+  $('dl').href = URL.createObjectURL(blob); $('dl').hidden = false;
+  $('dlwav').href = URL.createObjectURL(wavBlob(buf)); $('dlwav').hidden = false;
+  $('prog').value = 1; $('go').disabled = false;
+  const v = document.createElement('video'); v.src = $('dl').href; v.controls = true; v.style.cssText = 'width:100%;border-radius:10px;margin-top:12px';
+  $('status').after(v);
+  status(`${zh ? '完成' : 'Done'}：${(blob.size / 1e6).toFixed(1)} MB · ${((performance.now() - t0) / 1000).toFixed(0)} s${audio ? '' : (zh ? '（此浏览器不能编码 AAC，视频无声；配乐可单独下载 WAV）' : ' (no AAC encoder here: silent video, music available as WAV)')}`);
+};
+</script>
+</body>
+</html>

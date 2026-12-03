@@ -1,0 +1,7 @@
+[project]
+name = "civ-atlas-usa"
+version = "1.0.0"
+description = "A Civilization-style hex atlas of the United States built only from official open data"
+requires-python = ">=3.11"
+dependencies = []
+license = { text = "MIT" }

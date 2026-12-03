@@ -1,0 +1,14 @@
+data/source/
+data/interim/
+data/build_state.json
+dist/
+__pycache__/
+*.pyc
+.venv/
+uv.lock
+.DS_Store
+*.part
+*.tmp
+data/quality_report.txt
+web/data/
+*.log
