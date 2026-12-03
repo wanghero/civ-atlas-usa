@@ -52,7 +52,7 @@ class ProjectionTest(unittest.TestCase):
         self.assertAlmostEqual(y, 1_535_925.0, delta=100)
 
     def test_region_of_point(self):
-        self.assertEqual(proj.region_of_point(-149.9, 61.2), "ak")
+        self.assertIsNone(proj.region_of_point(-149.9, 61.2))  # Alaska is out of scope
         self.assertEqual(proj.region_of_point(-157.8, 21.3), "hi")
         self.assertEqual(proj.region_of_point(-66.1, 18.4), "pr")
         self.assertEqual(proj.region_of_point(-87.6, 41.9), "conus")

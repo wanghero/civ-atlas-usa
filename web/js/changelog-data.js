@@ -1,6 +1,18 @@
 // 更新记录数据（新版本加在最前面）。页面：#/changelog
 export const CHANGELOG = [
   {
+    version: '1.0.1',
+    date: '2026-12-03',
+    zh: [
+      '地图不再包含阿拉斯加，只保留本土 48 州 + 华盛顿特区、夏威夷和波多黎各，首页视野更紧凑',
+      '顶栏的五项产出和人口改为“地图范围合计”，与地图上画出的县逐一相加一致；顾问里同时列出全美官方数字作对照',
+    ],
+    en: [
+      'Alaska is no longer on the map: the Lower 48 + DC, Hawaii and Puerto Rico remain, and the home view is tighter',
+      'Top-bar yields and population are now totals of the mapped area, matching the counties drawn; advisors also show the official U.S. figures',
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-02',
     zh: [

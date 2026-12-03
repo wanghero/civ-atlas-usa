@@ -23,12 +23,12 @@ INPUTS = [f"interim:{m.META['id']}" for m in _source_modules()] + [
     "interim:_grid", "interim:_terrain", "interim:_economy", "interim:_cities", "interim:_assets_rules",
     "web:trade", "web:hexes", "web:states", "web:counties", "web:cities"]
 OUTPUTS = ["web:meta", "web:provenance"]
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 LAYERS = {
     "terrain": {"title": "Terrain", "title_zh": "地形", "sources": ["noaa_etopo", "mrlc_nlcd"],
-                "caveat": "Each 25 km hex gets one terrain and one feature by fixed thresholds (see rules); mixed landscapes are simplified. NLCD years differ: L48 2021, Alaska 2016, Hawaii and Puerto Rico 2001. ETOPO1 sampled every ~7 km.",
-                "caveat_zh": "每个 25 公里六边形按固定阈值只取一种地形和一种地貌，混合地貌被简化。NLCD 年份不同：本土 2021、阿拉斯加 2016、夏威夷与波多黎各 2001。ETOPO1 约每 7 公里取样。"},
+                "caveat": "Each 25 km hex gets one terrain and one feature by fixed thresholds (see rules); mixed landscapes are simplified. NLCD years differ: L48 2021, Hawaii and Puerto Rico 2001. ETOPO1 sampled every ~7 km.",
+                "caveat_zh": "每个 25 公里六边形按固定阈值只取一种地形和一种地貌，混合地貌被简化。NLCD 年份不同：本土 2021、夏威夷与波多黎各 2001。ETOPO1 约每 7 公里取样。"},
     "water": {"title": "Rivers and lakes", "title_zh": "河流湖泊", "sources": ["ne_50m"],
               "caveat": "Natural Earth 1:50m shows only major rivers and lakes; it is cartographic, not hydrologic, data.",
               "caveat_zh": "Natural Earth 1:50m 只含主要河流湖泊，是制图数据而非水文数据。"},
@@ -73,7 +73,7 @@ def build():
     rules.update(A["rules"])
     rules.update(TR["rules"])
     rules["qcew_suppression_fill"] = {"value": "state residual", "desc": "A county industry cell suppressed by QCEW is filled with (state total − disclosed counties) shared by county total employment, and flagged as an estimate."}
-    rules["bea_merged_counties"] = {"value": "state residual by wages", "desc": "Counties that BEA reports only inside a merged area (Virginia independent cities, old Connecticut counties, old Alaska census areas, Kalawao) get the state residual GDP shared by QCEW total wages, flagged as an estimate."}
+    rules["bea_merged_counties"] = {"value": "state residual by wages", "desc": "Counties that BEA reports only inside a merged area (Virginia independent cities, old Connecticut counties, Kalawao) get the state residual GDP shared by QCEW total wages, flagged as an estimate."}
     regions = {}
     for k, A_ in proj.REGIONS.items():
         regions[k] = {"label": proj.REGION_LABEL[k], "albers": A_.params, "frame": G["frames"].get(k)}
@@ -82,7 +82,7 @@ def build():
     nat = E["national"]
     yields = {}
     yields["gold"] = {"label": "Gold (GDP)", "label_zh": "金币（GDP）", "unit": "USD", "source": ["bea_gdp"], "year": str(E["gdp_year"]),
-                      "desc": "Gross domestic product, current dollars (BEA CAGDP2).", "total": nat["gold"], "format": "usd"}
+                      "desc": "Gross domestic product, current dollars (BEA CAGDP2), summed over mapped counties (Alaska excluded; Puerto Rico has no county GDP).", "total": nat["gold"], "format": "usd"}
     for k, spec in economy.YIELDS.items():
         yields[k] = {"label": spec["label"], "label_zh": spec["label_zh"], "unit": "jobs", "source": ["bls_qcew"],
                      "year": str(E["qcew_year"]), "desc": spec["desc"], "naics": spec["naics"], "total": nat[k], "format": "int"}
@@ -94,7 +94,8 @@ def build():
         "grid": {"R": hexgrid.R, "orientation": "pointy", "area_km2": round(hexgrid.AREA_KM2, 1), "geom_unit": 100,
                  "hex_count": len(G["hexes"])},
         "extent": extent, "regions": regions, "yields": yields, "rules": rules, "layers": LAYERS,
-        "national": {"pop": nat["pop"], "pop_year": nat["pop_year"], "gdp": nat["gdp"], "gdp_year": nat["gdp_year"],
+        "national": {"scope": nat["scope"], "official_us": nat["official_us"],
+                     "pop": nat["pop"], "pop_year": nat["pop_year"], "gdp": nat["gdp"], "gdp_year": nat["gdp_year"],
                      "counties": len(E["counties"]), "cities": len(cities),
                      "metros": sum(1 for c in cities if c["kind"] == "metro")},
     }

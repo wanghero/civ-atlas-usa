@@ -18,7 +18,7 @@ const DICT = {
   changelog: ['更新记录', 'Changelog'],
   lang: ['EN', '中'],
   lang_label: ['切换到英文', 'Switch to Chinese'],
-  nation: ['全国', 'Nation'],
+  nation: ['地图范围合计（不含阿拉斯加）', 'Mapped total (excl. Alaska)'],
   leaderboard: ['排行榜', 'Leaderboard'],
   top_cities: ['城市排名', 'Top cities'],
   top_states: ['州排名', 'Top states'],

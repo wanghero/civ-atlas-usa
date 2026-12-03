@@ -1,5 +1,5 @@
 """Builder: state table (population series, GDP, ACS, defense, billion-dollar disasters)."""
-from ..core import util
+from ..core import proj, util
 
 NAME = "states"
 INPUTS = ["interim:census_boundaries", "interim:census_pep", "interim:bea_gdp", "interim:census_acs1", "interim:census_acs5", "interim:_economy",
@@ -49,6 +49,8 @@ def build():
     rows = []
     for s in sorted(B["states"], key=lambda s: s["statefp"]):
         st = s["statefp"]
+        if proj.region_of_state(st) is None:
+            continue
         pep = P["states"].get(st)
         gdp = (BEA["areas"].get(st + "000") or {}).get("industries", {}).get("total")
         gprev = (BEA["areas"].get(st + "000") or {}).get("total_prev")
@@ -63,7 +65,7 @@ def build():
             vs = [c.get(k) for c in cs]
             return None if not vs or any(v is None for v in vs) else round(sum(vs))
         rec = {
-            "fips": st, "abbr": s["abbr"], "name": s["name"], "region": "ak" if st == "02" else "hi" if st == "15" else "pr" if st == "72" else "conus",
+            "fips": st, "abbr": s["abbr"], "name": s["name"], "region": "hi" if st == "15" else "pr" if st == "72" else "conus",
             "pop": pop,
             "pop_growth_pct": round((pep["pop"][yr] - pep["pop"]["2020"]) / pep["pop"]["2020"] * 100, 2) if pep else None,
             "net_domestic_migration": pep.get("dom_mig") if pep else None,

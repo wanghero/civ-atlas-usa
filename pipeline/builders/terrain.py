@@ -8,7 +8,7 @@ INPUTS = ["interim:_grid", "interim:noaa_etopo", "interim:mrlc_nlcd", "web:geo"]
 OUTPUTS = ["interim:_terrain"]
 
 LC_GROUPS = {
-    "forest": (41, 42, 43), "crop": (82,), "pasture": (81,), "grass": (71,), "tundra": (51, 72, 73, 74),
+    "forest": (41, 42, 43), "crop": (82,), "pasture": (81,), "grass": (71,),
     "shrub": (52,), "wetland": (90, 95), "developed": (21, 22, 23, 24), "barren": (31,), "water": (11,), "ice": (12,),
 }
 CODE_GROUP = {c: g for g, cs in LC_GROUPS.items() for c in cs}
@@ -16,9 +16,8 @@ CODE_GROUP = {c: g for g, cs in LC_GROUPS.items() for c in cs}
 RULES = {
     "relief_mountains_m": {"value": 900, "desc": "Mountains: elevation range inside the hex (ETOPO1 samples, ~7 km apart) of at least 900 m."},
     "relief_hills_m": {"value": 300, "desc": "Hills: elevation range of at least 300 m (and below the mountain threshold)."},
-    "snowcap_m": {"value": {"conus": 3000, "ak": 1500, "hi": 3500, "pr": 9999}, "desc": "Mountain hexes whose highest sample exceeds this elevation are drawn with snow caps."},
+    "snowcap_m": {"value": {"conus": 3000, "hi": 3500, "pr": 9999}, "desc": "Mountain hexes whose highest sample exceeds this elevation are drawn with snow caps."},
     "snow_ice_share": {"value": 0.25, "desc": "Snow terrain: perennial ice/snow (NLCD 12) covers at least 25% of classified pixels."},
-    "tundra_share": {"value": 0.35, "desc": "Tundra: Alaska dwarf scrub, sedge, lichen and moss (NLCD 51, 72–74) cover at least 35%."},
     "desert_share": {"value": 0.5, "desc": "Desert: shrub/scrub plus barren land (NLCD 52, 31) cover at least 50%."},
     "plains_share": {"value": 0.3, "desc": "Plains (dry grass/steppe): grassland (71) at least 30%, or shrub+barren at least 30%."},
     "suburb_share": {"value": 0.18, "desc": "Suburb feature: developed land (NLCD 21–24) at least 18%."},
@@ -44,12 +43,10 @@ def classify(lc, elev_mean, relief, elev_max, region):
         rc = "flat"
     snowcap = bool(rc == "mountains" and elev_max is not None and elev_max >= _v("snowcap_m").get(region, 9999))
     if lc is None:
-        return ("tundra" if region == "ak" else "grassland"), rc, None, snowcap
+        return "grassland", rc, None, snowcap
     g = lambda k: lc.get(k) or 0.0
     if g("ice") >= _v("snow_ice_share"):
         t = "snow"
-    elif region == "ak" and g("tundra") >= _v("tundra_share"):
-        t = "tundra"
     elif g("shrub") + g("barren") >= _v("desert_share"):
         t = "desert"
     elif g("grass") >= _v("plains_share") or g("shrub") + g("barren") >= _v("plains_share"):
@@ -78,9 +75,6 @@ def _nlcd_counts(N, keys):
         if ras["srs"] == "EPSG:5070":
             A = proj.REGIONS["conus"]
             to_plane = lambda x, y: (x + A.dx, y + A.dy)
-        elif ras["srs"] == "EPSG:3338":
-            A = proj.REGIONS["ak"]
-            to_plane = lambda x, y, A=A: (x + A.dx, y + A.dy)
         else:
             reg = k
             A = proj.REGIONS[reg]

@@ -64,13 +64,12 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(util.num("0"), 0)
 
     def test_terrain_classify(self):
-        lc = lambda **kw: {**{k: 0.0 for k in ("forest", "crop", "pasture", "grass", "tundra", "shrub", "wetland", "developed", "barren", "water", "ice")}, **kw}
+        lc = lambda **kw: {**{k: 0.0 for k in ("forest", "crop", "pasture", "grass", "shrub", "wetland", "developed", "barren", "water", "ice")}, **kw}
         self.assertEqual(terrain.classify(lc(shrub=0.7), 1200, 100, 1500, "conus")[0], "desert")
         self.assertEqual(terrain.classify(lc(forest=0.6), 300, 50, 400, "conus")[2], "forest")
         t, rc, f, snow = terrain.classify(lc(forest=0.5), 2800, 1500, 4000, "conus")
         self.assertEqual((rc, snow), ("mountains", True))
         self.assertEqual(terrain.classify(lc(forest=0.5), 800, 1000, 1200, "conus")[3], False)
-        self.assertEqual(terrain.classify(lc(tundra=0.5), 200, 100, 300, "ak")[0], "tundra")
         self.assertEqual(terrain.classify(lc(developed=0.3, crop=0.3), 100, 20, 120, "conus")[2], "suburb")
         self.assertEqual(terrain.classify(None, None, None, None, "conus"), ("grassland", "flat", None, False))
 

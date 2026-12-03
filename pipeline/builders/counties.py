@@ -103,12 +103,12 @@ CAVEATS = {
     "obesity": ("Model-based estimates (BRFSS + demographics), not direct county measurements.", "基于模型的小区域估算，不是县级直接测量。"),
     "diabetes": ("Model-based estimates (BRFSS + demographics).", "基于模型的小区域估算。"),
     "depression": ("Model-based estimates (BRFSS + demographics).", "基于模型的小区域估算。"),
-    "forest": ("Approximated from 25 km hexes; NLCD years differ by region (L48 2021, AK 2016, HI/PR 2001).", "由 25 公里六边形近似；各地区 NLCD 年份不同（本土 2021、阿拉斯加 2016、夏威夷/波多黎各 2001）。"),
+    "forest": ("Approximated from 25 km hexes; NLCD years differ by region (L48 2021, HI/PR 2001).", "由 25 公里六边形近似；各地区 NLCD 年份不同（本土 2021、夏威夷/波多黎各 2001）。"),
     "landcover": ("Approximated from 25 km hexes.", "由 25 公里六边形近似。"),
     "armed_forces": ("Counted where service members live, from a 5-year sample; small counties are noisy.", "按居住地统计的 5 年样本，小县误差大。"),
     "growth": ("Puerto Rico has no county estimates in PEP Vintage 2025.", "PEP 2025 年版无波多黎各市镇数据。"),
 }
-LC_LABELS = {"forest": "Forest", "crop": "Cropland", "pasture": "Pasture/hay", "grass": "Grassland", "tundra": "Tundra",
+LC_LABELS = {"forest": "Forest", "crop": "Cropland", "pasture": "Pasture/hay", "grass": "Grassland",
              "shrub": "Shrubland", "wetland": "Wetland", "developed": "Developed", "barren": "Barren", "water": "Water", "ice": "Ice/snow"}
 
 

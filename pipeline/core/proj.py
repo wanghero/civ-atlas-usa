@@ -1,12 +1,12 @@
 """Equal-area projection with insets.
 
 Every region uses an ellipsoidal Albers Equal-Area Conic on GRS80, so a hexagon
-covers the same ground area everywhere. Alaska, Hawaii and Puerto Rico are
-projected with their own standard Albers parameters and then *translated*
-(never scaled) into inset positions; translation keeps areas exact.
+covers the same ground area everywhere. Hawaii and Puerto Rico are projected
+with their own standard Albers parameters and then *translated* (never scaled)
+into inset positions; translation keeps areas exact. Alaska is out of scope
+(see DECISIONS.md): its state code and its coordinates map to no region.
 
   conus  = EPSG:5070  (lat0 23, lon0 -96, parallels 29.5 / 45.5)
-  ak     = EPSG:3338  (lat0 50, lon0 -154, parallels 55 / 65)
   hi     = ESRI:102007 (lat0 3, lon0 -157, parallels 8 / 18)
   pr     = custom      (lat0 17, lon0 -66.5, parallels 17.5 / 18.5)
 """
@@ -62,15 +62,17 @@ class Albers:
 # Inset translations in metres (documented in DECISIONS.md).
 REGIONS = {
     "conus": Albers(23, -96, 29.5, 45.5),
-    "ak": Albers(50, -154, 55, 65, dx=-4_200_000, dy=1_100_000),
     "hi": Albers(3, -157, 8, 18, dx=-2_250_000, dy=-1_450_000),
     "pr": Albers(17, -66.5, 17.5, 18.5, dx=2_600_000, dy=105_000),
 }
-REGION_LABEL = {"conus": "Lower 48 + DC", "ak": "Alaska (inset)", "hi": "Hawaii (inset)", "pr": "Puerto Rico (inset)"}
-STATE_REGION = {"02": "ak", "15": "hi", "72": "pr"}
+REGION_LABEL = {"conus": "Lower 48 + DC", "hi": "Hawaii (inset)", "pr": "Puerto Rico (inset)"}
+STATE_REGION = {"15": "hi", "72": "pr"}
+OUT_OF_SCOPE_STATES = {"02"}  # Alaska
 
 
 def region_of_state(statefp: str) -> str | None:
+    if statefp in OUT_OF_SCOPE_STATES:
+        return None
     if statefp in STATE_REGION:
         return STATE_REGION[statefp]
     try:
@@ -83,8 +85,6 @@ def region_of_state(statefp: str) -> str | None:
 
 
 def region_of_point(lon: float, lat: float) -> str | None:
-    if lat > 50.5 and (lon < -129.5 or lon > 170):
-        return "ak"
     if 18.5 <= lat <= 22.5 and -160.6 <= lon <= -154.5:
         return "hi"
     if 17.6 <= lat <= 18.7 and -67.5 <= lon <= -65.1:

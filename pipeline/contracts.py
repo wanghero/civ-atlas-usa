@@ -1,9 +1,9 @@
 """Machine-readable mirror of docs/DATA_CONTRACTS.md (contract 1.0). check.py validates web/data against it."""
 
-TERRAINS = {"grassland", "plains", "desert", "tundra", "snow"}
+TERRAINS = {"grassland", "plains", "desert", "snow"}
 RELIEF = {"flat", "hills", "mountains"}
 FEATURES = {None, "forest", "wetland", "farm", "suburb"}
-REGIONS = {"conus", "ak", "hi", "pr"}
+REGIONS = {"conus", "hi", "pr"}
 IMPROVEMENTS = {None, "port", "airport", "fort"}
 
 HEX_FIELDS = ["q", "r", "region", "state", "county", "land", "coast", "elev", "relief", "terrain", "relief_class", "feature",

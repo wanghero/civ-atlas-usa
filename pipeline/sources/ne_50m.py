@@ -16,7 +16,7 @@ FILES = {
     "lakes": "50m/physical/ne_50m_lakes.zip",
     "rivers": "50m/physical/ne_50m_rivers_lake_centerlines.zip",
 }
-# bounding box of everything we draw (covers AK incl. Aleutians, HI, PR)
+# bounding box of everything we draw (CONUS and neighbours, HI, PR)
 BBOX = (-180, 15, -60, 73)
 
 

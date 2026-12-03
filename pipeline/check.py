@@ -159,7 +159,7 @@ def check_hexes(R: Report, D: dict):
         diff = abs(hp - cp) / cp
         (R.ok if diff < 0.005 else R.warn)("hexes.pop_conservation", f"hex population sum {hp:,} vs county sum {cp:,} ({diff:.3%} difference)")
     if nat.get("pop") and cp:
-        R.note("pop.puerto_rico", f"county population {cp:,} includes Puerto Rico (ACS 5-yr); national PEP total excl. PR {nat['pop']:,}")
+        (R.ok if nat["pop"] == cp else R.warn)("national.pop_matches_map", f"top-bar population {nat['pop']:,} = sum of mapped counties {cp:,} (incl. Puerto Rico ACS 5-yr; Alaska excluded)")
     for y in ("gold", "food", "production", "science", "culture"):
         hs = sum(r[ix[y]] or 0 for r in rows)
         cs = sum((r[D["counties"]["fields"].index(y if y != "gold" else "gdp")] or 0) for r in D["counties"]["rows"])
@@ -301,7 +301,7 @@ def check_quality(R: Report, D: dict):
         R.note("cities.qcew_partial", f"{partial} cities use county sums for some QCEW-suppressed MSA industries (lower bounds)")
         nogdp = sum(1 for c in Ci if c["yields"]["gold"] is None)
         (R.warn if nogdp > 20 else R.note)("cities.gdp_null", f"{nogdp} cities without GDP (Puerto Rico: no BEA county GDP)")
-    R.note("coverage.territories", "Out of scope: Guam, U.S. Virgin Islands, American Samoa, Northern Mariana Islands (not in the 1:20M boundary file or most sources).")
+    R.note("coverage.territories", "Out of scope: Alaska (by design, see DECISIONS.md), Guam, U.S. Virgin Islands, American Samoa, Northern Mariana Islands (not in the 1:20M boundary file or most sources).")
     W = D.get("wonders", {}).get("wonders", [])
     kinds = {}
     for w in W:

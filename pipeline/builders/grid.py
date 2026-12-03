@@ -108,7 +108,7 @@ def clip_rect(ring, x0, y0, x1, y1):
     return pts
 
 
-NEIGHBOR_WINDOWS = {"conus": (-135, 14, -50, 58), "ak": (-180, 48, -118, 75)}
+NEIGHBOR_WINDOWS = {"conus": (-135, 14, -50, 58)}
 
 
 def build():

@@ -187,15 +187,22 @@ def build():
 
     for rec in out.values():
         rec.pop("gdp_industries_raw", None)
+    # Totals of the mapped area (48 states + DC + Hawaii + Puerto Rico; Alaska is out of scope), summed
+    # from the same county values the map shows, so the top bar adds up to what is drawn. The official
+    # U.S. totals (50 states + DC) are kept beside them for reference.
     nat = Q["employment"]["nation"]["US"]
+    msum = lambda k: round(sum(c[k] for c in out.values() if c.get(k) is not None))
     national = {
-        "pop": P["states"] and sum(s["pop"][str(P["years"][-1])] for k, s in P["states"].items() if k != "72"),
-        "pop_year": P["years"][-1],
-        "gdp": (areas.get("00000") or {}).get("industries", {}).get("total"), "gdp_year": BEA["year"],
-        "food": sum(nat.get(c) or 0 for c in YIELDS["food"]["naics"]),
-        "production": sum(nat.get(c) or 0 for c in YIELDS["production"]["naics"]),
-        "science": sum(nat.get(c) or 0 for c in YIELDS["science"]["naics"]),
-        "culture": sum(nat.get(c) or 0 for c in YIELDS["culture"]["naics"]),
+        "scope": "48 states + DC + Hawaii + Puerto Rico (Alaska excluded)",
+        "pop": msum("pop"), "pop_year": P["years"][-1],
+        "gdp": msum("gdp"), "gdp_year": BEA["year"],
+        "food": msum("food"), "production": msum("production"), "science": msum("science"), "culture": msum("culture"),
+        "official_us": {
+            "scope": "50 states + DC",
+            "pop": sum(s["pop"][str(P["years"][-1])] for k, s in P["states"].items() if k != "72"),
+            "gdp": (areas.get("00000") or {}).get("industries", {}).get("total"),
+            **{y: sum(nat.get(c) or 0 for c in YIELDS[y]["naics"]) for y in ("food", "production", "science", "culture")},
+        },
     }
     national["gold"] = national["gdp"]
     util.write_json(util.interim("_economy"), {

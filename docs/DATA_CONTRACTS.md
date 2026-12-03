@@ -14,7 +14,7 @@ Contract version: **1.0** (revised 2026-12-02: `feature` values, `snowcap`, neig
 |---|---|
 | Missing data | `null`. Never `0` as a stand-in. A real zero is `0`. |
 | Estimates | Any value that is modelled, allocated or filled is flagged: either a sibling field `<name>_est: true`, a per-row `est` list naming estimated fields, or (for whole layers) `"estimated": true` in the layer/field metadata. |
-| Plane coordinates | Metres on a shared equal-area plane (Albers on GRS80; Alaska, Hawaii, Puerto Rico translated into insets, never scaled). `y` grows **north**. |
+| Plane coordinates | Metres on a shared equal-area plane (Albers on GRS80; Hawaii and Puerto Rico translated into insets, never scaled; Alaska is out of scope). `y` grows **north**. |
 | Geometry encoding | Integers in units of `meta.grid.geom_unit` metres (100 m). A ring/line is a flat array `[x0, y0, x1, y1, ...]`. A polygon is `[outerRing, hole, ...]`; a multipolygon is a list of polygons. |
 | Hex grid | Pointy-top axial `(q, r)`; centre `x = R·√3·(q + r/2)`, `y = R·1.5·r`; `R = meta.grid.R` (25 000 m). |
 | Tables | `{"fields": [names], "rows": [[values in field order], ...]}` plus optional `"meta": {field: FieldMeta}`. |
@@ -66,11 +66,11 @@ One row per land hex. Fields (in order):
 | `coast` | 0/1 | touches the sea (a neighbour hex is not land) |
 | `elev` | int\|null | mean elevation, m (ETOPO1) |
 | `relief` | int\|null | max − min elevation inside the hex, m |
-| `terrain` | str | base: `grassland` `plains` `desert` `tundra` `snow` |
+| `terrain` | str | base: `grassland` `plains` `desert` `snow` |
 | `relief_class` | str | `flat` `hills` `mountains` |
 | `feature` | str\|null | `forest` `wetland` `farm` `suburb` `null` (ice and snow fields are the `snow` terrain) |
 | `snowcap` | 0/1 | mountains whose highest ETOPO sample is above `rules.snowcap_m[region]` |
-| `lc` | obj | land-cover shares `{forest, crop, pasture, grass, tundra, shrub, wetland, developed, barren, water, ice}` (0–1, null if no NLCD) |
+| `lc` | obj | land-cover shares `{forest, crop, pasture, grass, shrub, wetland, developed, barren, water, ice}` (0–1, null if no NLCD) |
 | `river` | 0/1 | a mapped river (NE 1:50m) crosses the hex |
 | `lake` | 0/1 | a mapped lake covers part of the hex |
 | `pop` | int\|null | estimated population (county PEP 2025 allocated by 2020 tract centres) |

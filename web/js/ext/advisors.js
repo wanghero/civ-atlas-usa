@@ -34,7 +34,7 @@ export function register(app) {
         ], src: ['eia_860m', 'eia_coal', 'msha_mines', 'eia_shale'], note: app.L(D.meta.layers.resources, 'caveat') };
     },
     economy: () => ({ layers: [], lens: 'gdp_pc',
-      facts: [[Z('全国 GDP', 'US GDP'), app.fmt(D.meta.national.gdp, 'usd')], [Z('年份', 'Year'), D.meta.national.gdp_year]],
+      facts: [[Z('地图范围 GDP', 'Mapped GDP'), app.fmt(D.meta.national.gdp, 'usd')], [Z('全美官方（含阿拉斯加）', 'Official U.S. (incl. Alaska)'), app.fmt(D.meta.national.official_us?.gdp, 'usd')], [Z('年份', 'Year'), D.meta.national.gdp_year]],
       lists: [
         { title: Z('GDP 最大的城市', 'Largest city economies'), items: top(D.cities, c => c.yields.gold, 12).map(c => cityItem(c, c.yields.gold, 'usd')) },
         { title: Z('人均 GDP 最高的州', 'States by GDP per person'), items: top(S, s => s.gdp_per_capita, 10).map(s => stateItem(s, s.gdp_per_capita, 'usd')) },
@@ -42,7 +42,7 @@ export function register(app) {
         { title: Z('失业率最高的州', 'Highest unemployment'), items: top(S, s => s.unemployment_pct, 8).map(s => stateItem(s, s.unemployment_pct, 'pct')) },
       ], src: ['bea_gdp', 'census_acs1'], note: Z('GDP 按工作地统计，按人口算的人均值会高估通勤目的地。', 'GDP is counted where work happens; per-person values overstate commuter destinations.') }),
     population: () => ({ layers: [], lens: 'growth',
-      facts: [[Z('全国人口', 'US population'), app.fmt(D.meta.national.pop, 'int')], [Z('年份', 'Year'), D.meta.national.pop_year]],
+      facts: [[Z('地图范围人口', 'Mapped population'), app.fmt(D.meta.national.pop, 'int')], [Z('全美官方（50 州 + DC）', 'Official U.S. (50 states + DC)'), app.fmt(D.meta.national.official_us?.pop, 'int')], [Z('年份', 'Year'), D.meta.national.pop_year]],
       lists: [
         { title: Z('人口增长最快的都会区', 'Fastest-growing metros'), items: top(metros, c => c.pop_growth_pct, 12).map(c => cityItem(c, c.pop_growth_pct, 'pct')) },
         { title: Z('人口减少最多的都会区', 'Shrinking metros'), items: top(metros, c => c.pop_growth_pct, 8, true).map(c => cityItem(c, c.pop_growth_pct, 'pct')) },
@@ -58,7 +58,7 @@ export function register(app) {
         { title: Z('住房自有率最低的州', 'Lowest homeownership'), items: top(S, s => s.homeowner_pct, 8, true).map(s => stateItem(s, s.homeowner_pct, 'pct')) },
       ], src: ['census_acs1', 'census_acs5'], note: Z('ACS 房价上限为 200 万美元以上编码，最贵的县会被截顶。', 'ACS top-codes home values, so the priciest counties are capped.') }),
     knowledge: () => ({ layers: ['wonders'], lens: 'education',
-      facts: [[Z('全国科技就业', 'US science jobs'), app.fmt(D.meta.yields.science.total, 'int')]],
+      facts: [[Z('地图范围科技就业', 'Mapped science jobs'), app.fmt(D.meta.yields.science.total, 'int')]],
       lists: [
         { title: Z('研发经费最高的大学', 'Universities by R&D'), items: D.wonders.filter(w => w.kind === 'university').map(w => pointItem(w.name, w.value, 'usd', w)) },
         { title: Z('科技就业最多的城市', 'Cities by science jobs'), items: top(D.cities, c => c.yields.science, 10).map(c => cityItem(c, c.yields.science, 'int', c.yields_est.includes('science'))) },
@@ -94,7 +94,7 @@ export function register(app) {
         { title: Z('最繁忙的机场（登机人次，2025）', 'Busiest airports (2025 enplanements)'), items: top(D.airports, a => a.enplanements, 10).map(a => pointItem(`${a.locid} · ${a.name}`, a.enplanements, 'int', a)) },
       ], src: ['faf5', 'usace_ports', 'faa_airports'], note: app.L(D.meta.layers.trade, 'caveat') }),
     culture: () => ({ layers: ['wonders'], lens: 'religion',
-      facts: [[Z('全国文化就业', 'US culture jobs'), app.fmt(D.meta.yields.culture.total, 'int')]],
+      facts: [[Z('地图范围文化就业', 'Mapped culture jobs'), app.fmt(D.meta.yields.culture.total, 'int')]],
       lists: [
         { title: Z('文化就业最多的城市', 'Cities by culture jobs'), items: top(D.cities, c => c.yields.culture, 10).map(c => cityItem(c, c.yields.culture, 'int', c.yields_est.includes('culture'))) },
         { title: Z('文化就业占比最高的城市', 'Highest culture share of jobs'), items: top(D.cities.filter(c => c.tier >= 3), c => c.yields.culture && c.workforce?.employed ? c.yields.culture / c.workforce.employed * 100 : null, 10).map(c => cityItem(c, c.yields.culture / c.workforce.employed * 100, 'pct', true)) },

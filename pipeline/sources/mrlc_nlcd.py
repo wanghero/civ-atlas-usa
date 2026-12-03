@@ -5,17 +5,16 @@ from ..core import cache, geo, util
 
 META = {
     "id": "mrlc_nlcd", "order": 31,
-    "title": "National Land Cover Database (NLCD): 2021 Lower 48, 2016 Alaska, 2001 Hawaii and Puerto Rico",
+    "title": "National Land Cover Database (NLCD): 2021 Lower 48, 2001 Hawaii and Puerto Rico",
     "publisher": "U.S. Geological Survey / Multi-Resolution Land Characteristics Consortium", "year": 2021,
     "use": "土地覆盖：森林、农田、草地、荒漠灌丛、湿地、城郊（每格各类占比）",
     "license": "Public domain (U.S. Government work)",
     "homepage": "https://www.mrlc.gov/",
 }
 WMS = "https://www.mrlc.gov/geoserver/mrlc_display/wms"
-# (layer, srs, bbox, width, height). Pixel size ~2 km for L48/AK; finer for islands.
+# (layer, srs, bbox, width, height). Pixel size ~2 km for L48; finer for islands.
 REQUESTS = {
     "l48": ("NLCD_2021_Land_Cover_L48", "EPSG:5070", (-2400000, 250000, 2300000, 3200000), 2350, 1475),
-    "ak": ("NLCD_2016_Land_Cover_AK", "EPSG:3338", (-2300000, 350000, 1600000, 2450000), 1950, 1050),
     "hi": ("NLCD_2001_Land_Cover_HI", "EPSG:4326", (-160.6, 18.5, -154.5, 22.5), 1220, 800),
     "pr": ("NLCD_2001_Land_Cover_PR", "EPSG:4326", (-67.5, 17.6, -65.1, 18.7), 960, 440),
 }

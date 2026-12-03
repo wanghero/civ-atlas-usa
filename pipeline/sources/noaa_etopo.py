@@ -13,8 +13,6 @@ ERDDAP = "https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo180.csv?altitude%
 # stride 4 => every 4th arc-minute (~7 km); land hexes get ~30 samples each
 BOXES = {
     "conus": (22.0, 50.5, -127.0, -64.0, 4),
-    "ak_w": (50.5, 72.0, -180.0, -128.0, 4),
-    "ak_e": (50.5, 56.0, 170.0, 180.0, 4),
     "hi": (18.5, 22.5, -160.6, -154.5, 2),
     "pr": (17.6, 18.7, -67.5, -65.1, 2),
 }

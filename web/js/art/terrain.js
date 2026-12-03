@@ -101,7 +101,7 @@ export function paintDetail(ctx, h, R, px) {
     }
     case 'forest': {
       const n = 4 + Math.round(dens * 26);
-      const conifer = h.terrain === 'tundra' || h.terrain === 'snow' || h.region === 'ak' || h.relief_class === 'mountains';
+      const conifer = h.terrain === 'snow' || h.relief_class === 'mountains';
       for (const [x, y] of spots(n)) tree(ctx, x, y, R * (0.13 + rand() * 0.06), conifer || rand() < 0.3, rand, lw);
       break;
     }
