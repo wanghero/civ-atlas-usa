@@ -59,7 +59,10 @@ export function register(app) {
   map.addLayer({ id: '_assets_reset', order: 39, draw(ctx, V) { if (!V.offscreen) drawn = []; } });
   map.on('layers', () => map.invalidate('overlay'));
 
-  iconLayer('resources', false, 'layer_resources', 41, () => 6, V => resHexes.filter(h => V.Rpx > 14 || !['oil_gas', 'stone'].includes(h.resource)),
+  // resources are on by default, so they thin out by zoom: rare kinds first, common ones only up close
+  const COMMON = new Set(['wind', 'solar', 'gas', 'metal_mine']), BULK = new Set(['oil_gas', 'stone']);
+  const resTier = h => BULK.has(h.resource) ? 2 : COMMON.has(h.resource) ? 1 : 0;
+  iconLayer('resources', true, 'layer_resources', 41, () => 6, V => resHexes.filter(h => resTier(h) <= (V.Rpx > 60 ? 2 : V.Rpx > 24 ? 1 : 0)),
     (ctx, h, x, y, s) => drawResource(ctx, h.resource, x + s * 0.55, y + s * 0.35, s), V => Math.min(26, 8 + V.Rpx * 0.3));
   iconLayer('improvements', true, 'improvements', 42, () => 2.4, V => impHexes.filter(h => V.Rpx > 9 || tierOf(h) >= (V.Rpx > 5 ? 2 : 3)),
     (ctx, h, x, y, s) => drawImprovement(ctx, h.improvement, x - s * 0.6, y + s * 0.45, s), V => Math.min(24, 9 + V.Rpx * 0.25));

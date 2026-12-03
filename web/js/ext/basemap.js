@@ -2,6 +2,14 @@
 import { locate, key } from '../core/hex.js';
 import { hexPath } from '../art/terrain.js';
 
+const STATE_ZH = { AL: '亚拉巴马', AZ: '亚利桑那', AR: '阿肯色', CA: '加利福尼亚', CO: '科罗拉多', CT: '康涅狄格', DE: '特拉华', DC: '华盛顿特区',
+  FL: '佛罗里达', GA: '佐治亚', HI: '夏威夷', ID: '爱达荷', IL: '伊利诺伊', IN: '印第安纳', IA: '艾奥瓦', KS: '堪萨斯', KY: '肯塔基',
+  LA: '路易斯安那', ME: '缅因', MD: '马里兰', MA: '马萨诸塞', MI: '密歇根', MN: '明尼苏达', MS: '密西西比', MO: '密苏里', MT: '蒙大拿',
+  NE: '内布拉斯加', NV: '内华达', NH: '新罕布什尔', NJ: '新泽西', NM: '新墨西哥', NY: '纽约', NC: '北卡罗来纳', ND: '北达科他', OH: '俄亥俄',
+  OK: '俄克拉何马', OR: '俄勒冈', PA: '宾夕法尼亚', RI: '罗得岛', SC: '南卡罗来纳', SD: '南达科他', TN: '田纳西', TX: '得克萨斯', UT: '犹他',
+  VT: '佛蒙特', VA: '弗吉尼亚', WA: '华盛顿', WV: '西弗吉尼亚', WI: '威斯康星', WY: '怀俄明', PR: '波多黎各' };
+export { STATE_ZH };
+
 export function register(app) {
   const { map, D, t, esc, fmt } = app;
   const R = D.R;
@@ -23,7 +31,7 @@ export function register(app) {
 
   map.addLayer({ id: 'territory', toggle: true, defaultOn: true, label: 'layer_territory', tile: 'overlay', order: 20,
     draw(ctx, V) {
-      if (V.Rpx < 1.5) return false;
+      if (V.Rpx < 4) return false;  // overview: terrain and state names read first; territories appear as you zoom in
       const px = V.px;
       ctx.lineCap = 'round';
       const byCity = new Map();
@@ -34,7 +42,7 @@ export function register(app) {
         if (c.tier < 2 && V.Rpx < 5) continue;
         // inner tint
         const hs = D.cityHexes.get(cid) || [];
-        ctx.fillStyle = `hsla(${c.hue} 60% 55% / ${V.Rpx > 8 ? 0.1 : 0.16})`;
+        ctx.fillStyle = `hsla(${c.hue} 60% 55% / 0.08)`;
         for (const h of hs) if (inBox(V, h.u, h.v, R * 2)) { hexPath(ctx, h.u, h.v, R); ctx.fill(); }
         ctx.strokeStyle = `hsl(${c.hue} 70% 62%)`;
         ctx.lineWidth = Math.max(1.4 * px, Math.min(3.2 * px, R * 0.06));
@@ -84,6 +92,70 @@ export function register(app) {
       ctx.strokeStyle = 'rgba(239,228,200,.22)'; ctx.lineWidth = (w + 2) * V.px; ctx.stroke(D.statePath);
       ctx.strokeStyle = 'rgba(58,34,64,.72)'; ctx.lineWidth = w * V.px; ctx.stroke(D.statePath);
     } });
+
+  // State names: placed on the hex furthest from the state's border (ties: nearest the hexes' centroid), sized to
+  // the width of the state along that hex row, drawn as widely spaced serif capitals.
+  const stateLabels = [];
+  {
+    const SQ3 = Math.sqrt(3), W = R * SQ3;
+    const DIRS = [0, 1, 2, 3, 4, 5].map(i => locate(W * Math.cos(Math.PI / 3 * i), W * Math.sin(Math.PI / 3 * i), R));
+    const byState = new Map();
+    for (const h of D.hexes) { if (!byState.has(h.state)) byState.set(h.state, []); byState.get(h.state).push(h); }
+    for (const [abbr, hs] of byState) {
+      const st = D.stateByAbbr.get(abbr);
+      if (!st) continue;
+      const dist = new Map(), queue = [];
+      for (const h of hs) {
+        const edge = DIRS.some(([dq, dr]) => { const n = D.hexByKey.get(key(h.q + dq, h.r + dr)); return !n || n.state !== abbr; });
+        if (edge) { dist.set(h, 0); queue.push(h); }
+      }
+      for (let i = 0; i < queue.length; i++) {
+        const h = queue[i];
+        for (const [dq, dr] of DIRS) {
+          const n = D.hexByKey.get(key(h.q + dq, h.r + dr));
+          if (n && n.state === abbr && !dist.has(n)) { dist.set(n, dist.get(h) + 1); queue.push(n); }
+        }
+      }
+      const cu = hs.reduce((a, h) => a + h.u, 0) / hs.length, cv = hs.reduce((a, h) => a + h.v, 0) / hs.length;
+      const best = hs.reduce((b, h) => {
+        const d = dist.get(h) || 0, bd = dist.get(b) || 0;
+        return d > bd || (d === bd && Math.hypot(h.u - cu, h.v - cv) < Math.hypot(b.u - cu, b.v - cv)) ? h : b;
+      });
+      let q0 = best.q, q1 = best.q;  // run of the state's hexes along the label's row
+      while (D.hexByKey.get(key(q0 - 1, best.r))?.state === abbr) q0--;
+      while (D.hexByKey.get(key(q1 + 1, best.r))?.state === abbr) q1++;
+      const mid = (q0 + q1) / 2;
+      stateLabels.push({ st, u: R * SQ3 * (mid + best.r / 2), v: best.v, width: (q1 - q0 + 1) * W, n: hs.length });
+    }
+  }
+  map.addLayer({ id: 'state_names', toggle: true, defaultOn: true, label: 'layer_state_names', order: 45,
+    draw(ctx, V) {
+      if (V.Rpx < 1.2 || V.Rpx > 30) return;
+      const fade = V.Rpx > 18 ? (30 - V.Rpx) / 12 : 1;
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      for (const L of stateLabels) {
+        const name = (app.getLang() === 'zh' ? STATE_ZH[L.st.abbr] || L.st.name : L.st.name).toUpperCase();
+        const zh = app.getLang() === 'zh';
+        const chars = [...name].length, spacing = zh ? 0.5 : 0.28;
+        const avail = L.width * V.s * 0.92;
+        let fs = Math.min(zh ? 24 : 32, avail / (chars * (zh ? 1 + spacing : 0.72 + spacing)));
+        if (fs < 9) {
+          if (L.width * V.s < 30) continue;
+          fs = 9; // small states keep their abbreviation
+        }
+        const [x, y] = V.S(L.u, L.v);
+        if (x < -200 || y < -50 || x > V.W + 200 || y > V.H + 50) continue;
+        const text = fs === 9 && avail / chars < 9 ? L.st.abbr : name;
+        ctx.font = `600 ${fs}px Iowan Old Style, Palatino, "Songti SC", serif`;
+        ctx.letterSpacing = `${(fs * spacing).toFixed(1)}px`;
+        ctx.globalAlpha = 0.62 * fade;
+        ctx.strokeStyle = 'rgba(30,24,16,.55)'; ctx.lineWidth = Math.max(2, fs / 7); ctx.strokeText(text, x, y);
+        ctx.fillStyle = '#f3ead2'; ctx.fillText(text, x, y);
+      }
+      ctx.restore();
+    } });
+  app.stateLabels = stateLabels;
 
   // hovered hex outline
   let hoverHex = null;

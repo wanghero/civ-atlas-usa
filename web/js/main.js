@@ -5,7 +5,7 @@ import { createApp } from './core/app.js';
 import { t, getLang, onLang } from './core/i18n.js';
 
 const EXTENSIONS = ['basemap', 'selection', 'cities', 'assets', 'trade', 'lenses', 'yields', 'search', 'advisors',
-  'explorer', 'almanac', 'share', 'changelog'];
+  'explorer', 'almanac', 'share', 'changelog', 'hud', 'states'];
 
 const boot = document.getElementById('boot');
 const bootMsg = document.getElementById('boot-msg');

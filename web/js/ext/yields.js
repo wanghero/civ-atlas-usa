@@ -39,11 +39,6 @@ export function register(app) {
     const body = app.drawer.open({ title: `${t('leaderboard')}：${esc(app.L(m))}`, html, onClose: () => box.querySelectorAll('[data-y]').forEach(b => b.setAttribute('aria-pressed', 'false')) });
     body.querySelectorAll('.tab[data-y]').forEach(b => b.onclick = () => app.go('leaders', b.dataset.y));
     body.querySelectorAll('[data-city]').forEach(b => b.onclick = () => app.go('city', b.dataset.city));
-    body.querySelectorAll('[data-state]').forEach(b => b.onclick = () => {
-      const s = D.stateByAbbr.get(b.dataset.state);
-      app.select('states', new Set([s.abbr]), 'leaders');
-      body.querySelectorAll('[data-state]').forEach(x => x.classList.toggle('sel', x === b));
-      if (s.bbox) app.flyToBox(s.bbox);
-    });
+    body.querySelectorAll('[data-state]').forEach(b => b.onclick = () => app.go('state', b.dataset.state));
   });
 }

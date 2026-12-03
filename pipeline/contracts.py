@@ -24,7 +24,7 @@ FILES = {
     "wonders": {"type": dict, "keys": ["wonders"]},
     "trade": {"type": dict, "keys": ["year", "units", "routes"]},
     "military": {"type": dict, "keys": ["bases", "states"]},
-    "states": {"type": dict, "table_prefix": ["fips", "abbr", "name", "region"], "keys": ["meta"]},
+    "states": {"type": dict, "table_prefix": ["fips", "abbr", "name", "region"], "keys": ["meta", "sectors"]},
     "provenance": {"type": dict, "keys": ["sources"]},
 }
 SUBTABLES = {
@@ -36,7 +36,7 @@ SUBTABLES = {
     ("military", "bases"): ["name", "branch", "state", "kind", "q", "r", "x", "y", "area_km2"],
 }
 CITY_KEYS = ["id", "name", "short", "kind", "pop", "hex", "x", "y", "tier", "territory", "counties", "yields", "yields_est",
-             "districts", "title", "citizens", "workforce", "resources", "infrastructure", "military", "wonders", "similar"]
+             "districts", "title", "capital", "citizens", "workforce", "resources", "infrastructure", "military", "wonders", "similar"]
 FIELDMETA_KEYS = ["label", "label_zh", "unit", "source", "year", "format"]
 LENS_KEYS = ["id", "title", "title_zh", "field", "group", "scale", "unit", "format", "source", "year", "caveat", "caveat_zh"]
 WONDER_KEYS = ["id", "kind", "name", "value", "unit", "rank", "q", "r", "x", "y", "source"]

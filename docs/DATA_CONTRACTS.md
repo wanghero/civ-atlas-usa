@@ -6,7 +6,7 @@ files, `pipeline/check.py` validates them against the machine-readable spec in
 **To change a structure, change this document first, then `contracts.py`, then the builder and the
 front end.**
 
-Contract version: **1.0** (revised 2026-12-02: `feature` values, `snowcap`, neighbour `region`; ACS and Natural Earth split into one source id per product)
+Contract version: **1.0** (revised 2026-12-02: `feature` values, `snowcap`, neighbour `region`; ACS and Natural Earth split into one source id per product. Revised 2026-12-03 for app v1.1: Alaska removed (`region` is `conus`/`hi`/`pr`, no `tundra`), new `surround.json`, `national.scope`/`official_us`, `cities[].capital`, `states.sectors`)
 
 ## Conventions
 
@@ -29,11 +29,13 @@ Contract version: **1.0** (revised 2026-12-02: `feature` values, `snowcap`, neig
   "contract": "1.0", "version": "1.0.0", "built_at": "ISO-8601",
   "grid": {"R": 25000, "orientation": "pointy", "area_km2": 1623.8, "geom_unit": 100, "hex_count": 0},
   "extent": [x0, y0, x1, y1],
-  "regions": {"conus": {"label": "...", "albers": {...}, "frame": [x0, y0, x1, y1]}, "ak": {}, "hi": {}, "pr": {}},
+  "regions": {"conus": {"label": "...", "albers": {...}, "frame": [x0, y0, x1, y1]}, "hi": {}, "pr": {}},
   "yields": {"gold": FieldMeta & {"icon": "gold", "total": number}, "food": {}, "production": {}, "science": {}, "culture": {}},
   "rules": {"rule_id": {"value": any, "desc": "..."}},
   "layers": {"layer_id": {"title", "title_zh", "sources": [ids], "caveat", "caveat_zh"}},
-  "national": {"pop": n, "pop_year": 2025, "gdp": n, "gdp_year": 2025, "counties": n, "cities": n}
+  "national": {"scope": "48 states + DC + Hawaii + Puerto Rico (Alaska excluded)", "pop": n, "pop_year": 2025, "gdp": n, "gdp_year": 2025,
+               "counties": n, "cities": n, "metros": n,
+               "official_us": {"scope": "50 states + DC", "pop": n, "gdp": n, "food": n, "production": n, "science": n, "culture": n}}
 }
 ```
 
@@ -83,6 +85,27 @@ One row per land hex. Fields (in order):
 
 Hex-level economic numbers are **always estimates** (`meta.layers.hex_yields.estimated = true`).
 
+## `surround.json`
+
+The hexes around U.S. land, so the whole map is a hex board. Scenery only: no statistics.
+
+```json
+{"fields": ["q", "r", "region", "kind", "iso", "depth", "elev", "relief_class", "snowcap"],
+ "rows": [[q, r, "conus", "ocean", null, -1850, null, null, 0], ...],
+ "rects": {"conus": [x0, y0, x1, y1], "hi": [...], "pr": [...]}}
+```
+
+| field | type | meaning |
+|---|---|---|
+| `region` | `conus` `hi` `pr` | which board the hex belongs to (insets have their own frame) |
+| `kind` | `foreign` `lake` `coast` `ocean` `deep` | see `meta.rules.foreign_min_share`, `lake_rule`, `sea_depth_classes_m` |
+| `iso` | str\|null | ISO-3 of the neighbouring country (foreign only) |
+| `depth` | int\|null | mean ETOPO1 depth, m (water only) |
+| `elev`, `relief_class`, `snowcap` | | foreign land relief, same rules as U.S. hexes |
+
+`rects` are the drawn rectangles in plane metres. No surround hex shares `(q, r)` with a U.S. hex; the
+check also requires the board to have no holes.
+
 ## `counties.json` (table + meta)
 
 `fields` starts with `fips, name, state, x, y` (label point, plane metres), followed by every lens
@@ -114,6 +137,7 @@ for that county.
     "gdp_by_industry": {"manufacturing": usd, ...} | null,
     "districts": [{"type": "campus", "lq": 1.8, "jobs": 12000}],
     "title": {"id": "tech", "name": "Tech City", "name_zh": "科技城", "lq": 2.1, "basis": "NAICS 5132 …"} | null,
+    "capital": "state" | "national" | null,
     "workforce": {"labor_force", "employed", "unemployment_pct", "industry": {label: n}} | null,
     "citizens": {"source": "acs1" | "acs5", "vintage": "2024", "groups": {"occupation": {}, "age": {}, "commute": {}, "education": {}, "birthplace": {}}} | null,
     "income": {"median_hh_income", "median_rent", "median_home_value"},
@@ -172,6 +196,8 @@ for that county.
 
 `fields` = `fips, abbr, name, region` + state metrics (population series, growth, GDP, ACS, DMDC,
 OLDCC, NCEI billion-dollar counts). Same FieldMeta rules as counties.
+`sectors` = `{"labels": {naics: [en, zh]}, "year", "source", "note", "states": {abbr: {"jobs": {naics: n|null}, "total", "est": [naics]}}}`
+(QCEW state rows; `est` lists sectors carried forward from the prior year).
 
 ## `provenance.json`
 

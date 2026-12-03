@@ -10,12 +10,27 @@ export function register(app) {
   const { map, D, t, esc, L } = app;
   const zh = () => app.getLang() === 'zh';
   const imgs = {};
-  for (const k of YK) { const im = new Image(); im.onload = () => map.redraw(); im.src = iconURL('yield', k, 32); imgs[k] = im; }
+  const img = (kind, sub) => {
+    const k = kind + ':' + sub;
+    if (!imgs[k]) { const im = new Image(); im.onload = () => map.redraw(); im.src = iconURL(kind, sub, 32); imgs[k] = im; }
+    return imgs[k];
+  };
+  // a city's title shown as a small icon on its banner
+  const TITLE_ICON = {
+    casino: ['district', 'entertainment'], resort: ['district', 'entertainment'], motor: ['district', 'industrial_zone'],
+    chemical: ['district', 'industrial_zone'], steel: ['district', 'industrial_zone'], mining: ['district', 'industrial_zone'],
+    aerospace: ['district', 'aerodrome'], logistics: ['district', 'aerodrome'], oil: ['district', 'energy'],
+    film: ['district', 'theater_square'], tech: ['district', 'campus'], college: ['district', 'campus'],
+    finance: ['district', 'commercial_hub'], port: ['district', 'harbor'], medical: ['district', 'medical'],
+    garrison: ['district', 'encampment'], food: ['yield', 'food'], farm: ['yield', 'food'],
+  };
   const sorted = D.cities.slice().sort((a, b) => b.tier - a.tier || b.pop - a.pop);
   let drawn = [];
 
   const minTier = Rpx => Rpx > 48 ? 1 : Rpx > 30 ? 2 : Rpx > 15 ? 3 : Rpx > 6 ? 4 : Rpx > 2.2 ? 5 : 6;
+  const popLabel = p => p >= 1e6 ? (p / 1e6).toFixed(p >= 1e7 ? 0 : 1) + 'M' : Math.round(p / 1e3) + 'K';
 
+  // Banner: [population pill][capital star][name][title icon]; at close zoom a row of the five yields below.
   map.addLayer({ id: 'cities', order: 50,
     draw(ctx, V) {
       const out = [];
@@ -25,50 +40,74 @@ export function register(app) {
       const big = V.Rpx > 12;
       const vis = [];
       for (const c of sorted) {
-        if (c.tier < mt) break;
+        if (c.tier < mt && !(c.capital && c.tier >= mt - 1)) continue;
         const [x, y] = V.S(c.u, c.v);
         if (x < -80 || y < -80 || x > V.W + 80 || y > V.H + 80) continue;
         const gs = Math.max(12, Math.min(100, V.Rpx * (0.7 + c.tier * 0.22)));
         vis.push({ c, x, y, gs });
       }
-      // glyphs back-to-front (north first), then banners on top
       for (const o of vis.slice().sort((a, b) => a.y - b.y)) drawCity(ctx, o.c.tier, o.x, o.y + o.gs * 0.18, o.gs, o.c.hue, +o.c.id);
       for (const { c, x, y, gs } of vis) {
         const name = c.short;
-        const fs = c.tier >= 5 ? 13 : c.tier >= 3 ? 12 : 11;
+        const fs = c.tier >= 5 ? 13 : c.tier >= 3 ? 12 : 11, h = fs + 9;
         ctx.font = `600 ${fs}px Iowan Old Style, Palatino, "Songti SC", serif`;
         const tw = ctx.measureText(name).width;
+        ctx.font = `700 ${fs - 2}px "Avenir Next", system-ui, sans-serif`;
+        const pop = popLabel(c.pop), pw = ctx.measureText(pop).width + 12;
+        const star = c.capital ? fs : 0;
+        const ti = c.title && TITLE_ICON[c.title.id];
+        const iw = ti ? h - 4 : 0;
         const showY = big && c.tier >= mt + (V.Rpx > 40 ? 0 : 1);
-        const pipW = 7 * Math.min(c.tier, 6);
-        const w = Math.max(tw + 16 + pipW + 6, showY ? 5 * 46 + 8 : 0), h = fs + 9;
+        const w = Math.max(pw + 6 + star + tw + 8 + (iw ? iw + 4 : 0), showY ? 5 * 46 + 8 : 0);
         const bx = x - w / 2, by = y - gs * 0.92 - h;
         const yh = showY ? 17 : 0;
         const rect = [bx - 2, by - 2, bx + w + 2, by + h + yh + 2];
         const glyph = [x - gs / 2, y - gs * 0.7, x + gs / 2, y + gs * 0.3];
         if (overlaps(rect)) { out.push({ c, rect: glyph }); continue; }
         placed.push(rect);
-        ctx.fillStyle = `hsl(${c.hue} 32% 20% / .92)`;
-        ctx.strokeStyle = `hsl(${c.hue} 65% 62%)`; ctx.lineWidth = 1.2;
+        // body
+        ctx.fillStyle = '#16242fef'; ctx.strokeStyle = `hsl(${c.hue} 55% 58%)`; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.roundRect(bx, by, w, h + yh, 5); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#efe4c8'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-        ctx.fillText(name, bx + 8, by + h / 2 + 0.5);
-        ctx.fillStyle = '#d4a64a';
-        for (let i = 0; i < Math.min(c.tier, 6); i++) { ctx.beginPath(); ctx.arc(bx + w - 8 - i * 7 - 2, by + h / 2, 2.2, 0, 7); ctx.fill(); }
+        // population pill in the city's colour
+        ctx.fillStyle = `hsl(${c.hue} 48% 42%)`;
+        ctx.beginPath(); ctx.roundRect(bx + 2, by + 2, pw, h - 4, [4, 2, 2, 4]); ctx.fill();
+        ctx.fillStyle = '#fff8e6'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+        ctx.fillText(pop, bx + 2 + pw / 2, by + h / 2 + 0.5);
+        let xx = bx + 2 + pw + 6;
+        if (star) {
+          ctx.fillStyle = c.capital === 'national' ? '#f0c95a' : '#d4a64a';
+          drawStar(ctx, xx + star / 2 - 1, by + h / 2, star * (c.capital === 'national' ? 0.5 : 0.42));
+          xx += star;
+        }
+        ctx.font = `600 ${fs}px Iowan Old Style, Palatino, "Songti SC", serif`;
+        ctx.fillStyle = '#efe4c8'; ctx.textAlign = 'left';
+        ctx.fillText(name, xx, by + h / 2 + 0.5);
+        if (ti) { const im = img(ti[0], ti[1]); if (im.complete) ctx.drawImage(im, bx + w - iw - 4, by + 2, iw, iw); }
         if (showY) {
           ctx.font = '600 10px "Avenir Next", system-ui, sans-serif';
-          let xx = bx + 6;
+          let yx = bx + 6;
           for (const k of YK) {
-            if (imgs[k].complete) ctx.drawImage(imgs[k], xx, by + h + 1, 13, 13);
+            const im = img('yield', k);
+            if (im.complete) ctx.drawImage(im, yx, by + h + 1, 13, 13);
             const v = c.yields[k];
             ctx.fillStyle = v === null ? '#93907f' : '#efe4c8';
-            ctx.fillText(v === null ? '–' : compactShort(v, k === 'gold'), xx + 15, by + h + 8);
-            xx += 46;
+            ctx.fillText(v === null ? '–' : compactShort(v, k === 'gold'), yx + 15, by + h + 8);
+            yx += 46;
           }
         }
         out.push({ c, rect: [Math.min(bx, glyph[0]), by, Math.max(bx + w, glyph[2]), glyph[3]] });
       }
       if (!V.offscreen) drawn = out;
     } });
+
+  function drawStar(ctx, x, y, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+      i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+  }
 
   function compactShort(v, usd) {
     const a = Math.abs(v);
@@ -81,7 +120,7 @@ export function register(app) {
       const d = drawn[i], r = d.rect;
       if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) {
         const c = d.c;
-        return { tip: () => `<b>${esc(c.short)}</b> <span class="tt-sub">${esc(L(c.title, 'name'))}</span><div class="tt-sub">${t('population')} ${app.fmt(c.pop, 'int')} · GDP ${app.fmt(c.yields.gold, 'usd')}</div>`,
+        return { tip: () => `<b>${esc(c.short)}</b>${c.capital ? ` <span class="tt-sub">${c.capital === 'national' ? (zh() ? '首都' : 'National capital') : (zh() ? '州首府' : 'State capital')}</span>` : ''} <span class="tt-sub">${esc(L(c.title, 'name'))}</span><div class="tt-sub">${t('population')} ${app.fmt(c.pop, 'int')} · GDP ${app.fmt(c.yields.gold, 'usd')}</div>`,
           activate: () => app.go('city', c.id) };
       }
     }

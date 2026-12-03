@@ -3,7 +3,7 @@ from ..core import proj, util
 
 NAME = "states"
 INPUTS = ["interim:census_boundaries", "interim:census_pep", "interim:bea_gdp", "interim:census_acs1", "interim:census_acs5", "interim:_economy",
-          "web:military", "interim:ncei_billions", "interim:fema_declarations"]
+          "web:military", "interim:ncei_billions", "interim:fema_declarations", "interim:bls_qcew"]
 OUTPUTS = ["web:states"]
 
 META = {
@@ -36,6 +36,16 @@ META = {
 }
 
 
+SECTOR_LABELS = {
+    "11": ["Agriculture, forestry & fishing", "农林渔业"], "21": ["Mining, oil & gas", "采矿与油气"], "22": ["Utilities", "公用事业"],
+    "23": ["Construction", "建筑"], "31-33": ["Manufacturing", "制造"], "42": ["Wholesale trade", "批发"], "44-45": ["Retail trade", "零售"],
+    "48-49": ["Transportation & warehousing", "运输仓储"], "51": ["Information", "信息"], "52": ["Finance & insurance", "金融保险"],
+    "53": ["Real estate", "房地产"], "54": ["Professional & technical services", "专业技术服务"], "55": ["Management of companies", "企业管理"],
+    "56": ["Administrative & support", "行政支持"], "61": ["Educational services", "教育服务"], "62": ["Health care & social assistance", "医疗与社会救助"],
+    "71": ["Arts & recreation", "文娱"], "72": ["Accommodation & food", "住宿餐饮"], "81": ["Other services", "其他服务"],
+}
+
+
 def build():
     I = lambda n: util.read_json(util.interim(n))
     B, P, BEA, EC, NC, FE = I("census_boundaries"), I("census_pep"), I("bea_gdp"), I("_economy"), I("ncei_billions"), I("fema_declarations")
@@ -43,7 +53,9 @@ def build():
     MIL = util.read_json(util.web("military"))["states"]
     yr = str(P["years"][-1])
     META["gdp"]["year"] = str(BEA["year"])
-    qy = str(I("bls_qcew")["year"])
+    Q = I("bls_qcew")
+    qy = str(Q["year"])
+    sectors = {}
     for m in META.values():  # vintages come from the data, never from constants
         if m.get("source") == ["bls_qcew"]:
             m["year"] = qy
@@ -92,4 +104,14 @@ def build():
             "fema_declarations": sum(v["declarations"] for f, v in FE["counties"].items() if f[:2] == st),
         }
         rows.append([rec[f] for f in fields])
-    util.write_json(util.web("states"), {"fields": fields, "rows": rows, "meta": META})
+        # jobs by NAICS sector (QCEW state rows; a suppressed sector is null, carried-forward values are listed)
+        qrow = Q["employment"]["state"].get(st + "000", {})
+        sectors[s["abbr"]] = {
+            "jobs": {k: qrow.get(k) for k in SECTOR_LABELS},
+            "total": qrow.get("10"),
+            "est": sorted(k for k in Q.get("carried", {}).get("state", {}).get(st + "000", []) if k in SECTOR_LABELS),
+        }
+    util.write_json(util.web("states"), {"fields": fields, "rows": rows, "meta": META,
+                                         "sectors": {"labels": SECTOR_LABELS, "year": Q["year"], "source": ["bls_qcew"],
+                                                     "note": "Private employment by NAICS sector (utilities: all ownerships); public administration and government-owned schools and hospitals are not in these sectors.",
+                                                     "states": sectors}})

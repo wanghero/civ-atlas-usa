@@ -7,10 +7,10 @@ LQ = (area jobs in industry / area total jobs) / (U.S. jobs in industry / U.S. t
 import math
 from collections import defaultdict
 
-from ..core import hexgrid, proj, util
+from ..core import geo, hexgrid, proj, util
 
 NAME = "cities"
-INPUTS = ["interim:_grid", "interim:_economy", "interim:census_cbsa", "interim:census_gazetteer", "interim:census_pep",
+INPUTS = ["interim:_grid", "interim:_economy", "interim:census_cbsa", "interim:census_gazetteer", "interim:census_boundaries", "interim:census_pep",
           "interim:census_acs1", "interim:census_acs5", "interim:bls_qcew", "web:resources", "web:infrastructure", "web:military", "web:wonders"]
 OUTPUTS = ["web:cities", "interim:_cities"]
 
@@ -48,9 +48,25 @@ TITLES = [
     {"id": "garrison", "name": "Garrison City", "name_zh": "军城", "naics": [], "min_lq": 8, "min_jobs": 3000},
 ]
 SECTORS = ["11", "21", "22", "23", "31-33", "42", "44-45", "48-49", "51", "52", "53", "54", "55", "56", "61", "62", "71", "72", "81"]
+# State capitals (and the national capital), fixed by law; matched to a city by the capital's Gazetteer
+# coordinates -> hex -> county -> CBSA. Alaska (Juneau) is out of scope.
+CAPITALS = {
+    "AL": "Montgomery", "AZ": "Phoenix", "AR": "Little Rock", "CA": "Sacramento", "CO": "Denver", "CT": "Hartford",
+    "DE": "Dover", "DC": "Washington", "FL": "Tallahassee", "GA": "Atlanta", "HI": "Urban Honolulu", "ID": "Boise City",
+    "IL": "Springfield", "IN": "Indianapolis", "IA": "Des Moines", "KS": "Topeka", "KY": "Frankfort", "LA": "Baton Rouge",
+    "ME": "Augusta", "MD": "Annapolis", "MA": "Boston", "MI": "Lansing", "MN": "St. Paul", "MS": "Jackson",
+    "MO": "Jefferson City", "MT": "Helena", "NE": "Lincoln", "NV": "Carson City", "NH": "Concord", "NJ": "Trenton",
+    "NM": "Santa Fe", "NY": "Albany", "NC": "Raleigh", "ND": "Bismarck", "OH": "Columbus", "OK": "Oklahoma City",
+    "OR": "Salem", "PA": "Harrisburg", "RI": "Providence", "SC": "Columbia", "SD": "Pierre", "TN": "Nashville",
+    "TX": "Austin", "UT": "Salt Lake City", "VT": "Montpelier", "VA": "Richmond", "WA": "Olympia", "WV": "Charleston",
+    "WI": "Madison", "WY": "Cheyenne", "PR": "San Juan",
+}
+
 RULES = {
     "city_definition": {"value": "CBSA 2023", "desc": "Every metropolitan and micropolitan statistical area (OMB July 2023 delineation) with at least one county on the map is a city."},
     "city_tiers": {"value": [t[0] for t in TIERS], "desc": "City size tier 1–6 by 2025 population: <50k village, <150k town, <500k city, <2M large city, <6M metropolis, ≥6M megalopolis."},
+    "city_rescue": {"value": "largest county share", "desc": "A metro or micro area whose counties never cover most of a hex still gets one: the hex where its counties cover the largest share (taken from the neighbouring city that owns it). Statistics stay with the counties; only city ownership of that hex changes."},
+    "capitals": {"value": "50 capitals (Alaska excluded) + Washington, DC", "desc": "A city carries a capital star if its territory contains the state capital (fixed list, located by the Census Gazetteer place point); Washington, DC is the national capital."},
     "district_min_lq": {"value": 1.25, "desc": "A district is built when the city's location quotient for its industries is at least 1.25 …"},
     "district_min_jobs": {"value": 500, "desc": "… and those industries employ at least 500 people (QCEW annual average)."},
     "district_slots": {"value": "tier + 1", "desc": "A city keeps at most (tier + 1) districts, highest LQ first (village 2 … megalopolis 7)."},
@@ -103,7 +119,44 @@ def build():
         k = county_city.get(h["county"])
         if k:
             territory[k].append((q, r))
+    # a metro/micro whose counties never cover most of a hex would vanish; give it the hex where its counties
+    # cover the largest share, taken from the neighbour city that owns it (if that city keeps at least one hex)
+    owner = {hk: k for k, hs in territory.items() for hk in hs}
+    rescued = []
+    for k in sorted(members, key=lambda k: -sum((EC["counties"][c].get("pop") or 0) for c in members[k])):
+        if territory.get(k):
+            continue
+        cs = set(members[k])
+        best, bs = None, 0.0
+        for hk, h in hexes.items():
+            s = sum(v for c, v in h.get("shares", {}).items() if c in cs)
+            prev = owner.get(hk)
+            if s > bs and (prev is None or len(territory[prev]) > 1):
+                best, bs = hk, s
+        if best is None:
+            continue
+        prev = owner.get(best)
+        if prev:
+            territory[prev].remove(best)
+        territory[k].append(best)
+        owner[best] = k
+        rescued.append(k)
     places = {p["geoid"]: p for p in GZ["places"]}
+    boundaries = I("census_boundaries")["counties"]
+    capital_of = {}
+    for st, name in CAPITALS.items():
+        cands = [p for p in GZ["places"] if p["usps"] == st and (p["name"] == name or p["name"].startswith(name + " ")
+                 or p["name"].startswith(name.replace("St. ", "Saint ") + " ") or p["name"].startswith(name + "-"))]
+        if not cands:
+            continue
+        p = max(cands, key=lambda p: p.get("aland_sqmi") or 0)
+        k = None
+        for c in boundaries:  # the county polygon that contains the capital's point
+            if c["statefp"] == p["geoid"][:2] and sum(geo.point_in_ring(p["lon"], p["lat"], r) for r in c["rings"]) % 2:
+                k = county_city.get(c["geoid"])
+                break
+        if k:
+            capital_of[k] = "national" if st == "DC" else "state"
     principal = defaultdict(list)
     for pc in CB["principal_cities"]:
         principal[pc["cbsa"]].append(pc)
@@ -311,7 +364,7 @@ def build():
             "pop_growth_pct": round((pop - pop20) / pop20 * 100, 2) if pop20 else None,
             "hex": list(centre), "x": round(cx), "y": round(cy), "tier": tier, "territory": len(terr), "counties": cs,
             "yields": y, "yields_est": sorted(yest), "gdp_by_industry": gdp_ind,
-            "districts": dists, "title": title, "lq_source": emp_src,
+            "districts": dists, "title": title, "lq_source": emp_src, "capital": capital_of.get(cbsa),
             "lq_partial_codes": sorted(c for c in emp_partial),
             "workforce": workforce, "citizens": citizens, "income": income,
             "resources": {"plants": plants[cbsa][0], "plants_mw": round(plants[cbsa][1]), "mines": mines[cbsa][0],

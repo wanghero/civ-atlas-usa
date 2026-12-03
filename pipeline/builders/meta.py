@@ -23,7 +23,7 @@ INPUTS = [f"interim:{m.META['id']}" for m in _source_modules()] + [
     "interim:_grid", "interim:_world", "interim:_terrain", "interim:_economy", "interim:_cities", "interim:_assets_rules",
     "web:trade", "web:hexes", "web:states", "web:counties", "web:cities"]
 OUTPUTS = ["web:meta", "web:provenance"]
-VERSION = "1.0.3"
+VERSION = "1.1.0"
 
 LAYERS = {
     "terrain": {"title": "Terrain", "title_zh": "地形", "sources": ["noaa_etopo", "mrlc_nlcd"],

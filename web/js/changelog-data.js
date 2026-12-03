@@ -1,6 +1,28 @@
 // 更新记录数据（新版本加在最前面）。页面：#/changelog
 export const CHANGELOG = [
   {
+    version: '1.1.0',
+    date: '2026-12-03',
+    zh: [
+      '地图上加了大号州名，随缩放调整大小，中英文都有',
+      '城市旗帜改版：左边彩色胶囊显示人口，州首府和首都带星标，右边小图标表示城市称号；新增 Trenton、Carson City 等 70 多个原来没有格子的小城市',
+      '远景点击陆地打开州面板：人口与增长、五项产出在 51 个州级单位中的排名、日常数字与各州中位数对比、主要行业就业、最大城市；地图上沿格子边描出州界',
+      '底部加了小地图，点击或拖动跳到该处',
+      '右下角加了常用透镜栏：资源开关、地形、人口、收入、学历、金币、全部透镜',
+      '资源图标默认显示，远景只显示稀有资源，放大后逐级显示风电、光伏、油气区带等',
+      '远景隐藏城市领土，先看清地形和州名；排行榜里点州会打开州面板',
+    ],
+    en: [
+      'Large state names on the map, sized to each state and the zoom, in both languages',
+      'New city banners: a coloured population pill, a star for state capitals and the national capital, and a small icon for the city title; 70+ small metros that had no hex (Trenton, Carson City, …) now appear',
+      'Click land at overview zoom to open the state panel: population and growth, yield ranks among the 51 mapped state-level units, everyday numbers against the median state, top industries and largest cities; the state is outlined along hex edges',
+      'A minimap at the bottom: click or drag to jump',
+      'A quick-lens dock at the bottom right: resources on/off, terrain, population, income, degrees, gold and all lenses',
+      'Resource icons are on by default, rare kinds first; wind, solar and oil-and-gas plays appear as you zoom in',
+      'City territories are hidden at overview so terrain and state names read first; states in the leaderboard open the state panel',
+    ],
+  },
+  {
     version: '1.0.3',
     date: '2026-12-03',
     zh: [

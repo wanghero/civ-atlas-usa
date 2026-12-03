@@ -72,6 +72,7 @@ const DICT = {
   layer_resources: ['资源', 'Resources'],
   layer_wonders: ['奇观', 'Wonders'],
   layer_roads: ['公路铁路', 'Roads & rail'],
+  layer_state_names: ['州名', 'State names'],
   layer_grid: ['六边形网格', 'Hex grid'],
   layer_borders: ['县界', 'County lines'],
   layer_territory: ['城市领土', 'City territory'],

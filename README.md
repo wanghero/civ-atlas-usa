@@ -1,6 +1,6 @@
 # 美利坚 · 开放数据六边形地图 / Civ Atlas USA
 
-一张“文明”式的美国六边形地图：地形、城市、资源、奇观、贸易路线和军事要塞都画在 6,264 个 25 公里六边形上——
+一张“文明”式的美国六边形地图：地形、城市、资源、奇观、贸易路线和军事要塞都画在 4,929 个 25 公里美国陆地六边形上（本土 48 州 + DC，加夏威夷、波多黎各插图；不含阿拉斯加），四周是海洋和邻国格子组成的完整棋盘——
 但它不是游戏，而是一张可浏览的数据可视化。地图上的每个数字都来自 32 个官方开放数据源，并能在“年鉴”页追溯到具体文件、URL 和 sha256。
 
 A Civilization-style hex map of the United States built only from official open data. It is a data
@@ -8,9 +8,11 @@ visualization to browse, not a game. Every number traces back to a source file i
 
 ## 功能 / Features
 
-- **地图**：代码绘制的笔触地形（森林、农田、丘陵、雪山、荒漠、湿地、郊区、苔原），按真实海岸线平滑裁切；河流、湖泊、州界；阿拉斯加/夏威夷/波多黎各插图。缩放、拖动、双指缩放、键盘（方向键、+/-、`/` 搜索、Esc）。
-- **城市**：853 个都会/微都会区按人口从村庄长成天际线；旗帜显示五项产出；点开看城市视图：称号、城区（区位商）、市民构成、劳动力、分行业 GDP、资源与设施、相似城市。
-- **五项产出**：顶栏显示全国金币（GDP）、粮食、生产、科技、文化，点开是城市与州排行榜。
+- **地图**：整张图都是六边形：代码绘制的地形格（森林、农田、丘陵、雪山、荒漠、湿地、郊区，带山体阴影），三档深浅的海、五大湖、暗色的邻国陆地；海岸和州界沿六边形边走；大号间隔字体州名；夏威夷/波多黎各插图。缩放、拖动、双指缩放、键盘（方向键、+/-、`/` 搜索、Esc）。
+- **城市**：922 个都会/微都会区按人口从村庄长成天际线；旗帜是“人口胶囊 + 首府星 + 名字 + 称号图标”，放大后加五项产出；点开看城市视图：称号、城区（区位商）、市民构成、劳动力、分行业 GDP、资源与设施、相似城市。
+- **州面板**：远景点击陆地打开州：人口与增长、五项产出在 51 个州级单位中的排名、日常数字与各州中位数对比、主要行业就业、最大城市；州沿六边形边描出轮廓。
+- **小地图与透镜栏**：底部小地图（点击或拖动跳转）；右下角常用透镜（资源开关、地形、人口、收入、学历、金币、全部透镜）。
+- **五项产出**：顶栏显示地图范围的金币（GDP）、粮食、生产、科技、文化，点开是城市与州排行榜。
 - **透镜**：28 个县级着色 + 6 个六边形产出透镜；图例是可拖动筛选的直方图，类别透镜可逐项开关。
 - **顾问**：能源与资源、经济、人口、住房、知识、土地、军事、商贸、文化。点列表行在地图定位；点地图上的城市/州/县会在列表中标出。
 - **数据探索**：州 / 城市 / 县任意两列做散点图和可排序表格，框选的地方在地图上高亮。
@@ -75,19 +77,19 @@ web/ (纯 ES modules + Canvas 2D，无框架、无 npm、无构建)
 
 | # | id | 数据集 | 发布方 | 期次 | 用途 | 许可 |
 |---|---|---|---|---|---|---|
-| 1 | `census_boundaries` | Cartographic Boundary Files 2024 — States and Counties, 1:20,000,000 | U.S. Census Bureau | 2024 | 州界、县界、海岸线（陆地掩膜）、县级透镜的多边形 | Public domain (U.S. Government work, 17 U.S.C. §105) |
-| 2 | `census_gazetteer` | 2024 Gazetteer Files — CBSAs, Counties, Places | U.S. Census Bureau | 2024 | 都会区/县/城市的名称、陆地面积和内点坐标（城市定位、搜索） | Public domain (U.S. Government work) |
+| 1 | `census_boundaries` | Cartographic Boundary Files 2025 — States and Counties, 1:20,000,000 | U.S. Census Bureau | 2025 | 州界、县界、海岸线（陆地掩膜）、县级透镜的多边形 | Public domain (U.S. Government work, 17 U.S.C. §105) |
+| 2 | `census_gazetteer` | 2025 Gazetteer Files — CBSAs, Counties, Places | U.S. Census Bureau | 2025 | 都会区/县/城市的名称、陆地面积和内点坐标（城市定位、搜索） | Public domain (U.S. Government work) |
 | 3 | `census_cbsa` | Core Based Statistical Area Delineation Files (July 2023, Lists 1 and 2) | U.S. Census Bureau / Office of Management and Budget | 2023 | 都会区成员县（城市领土）与主要城市 | Public domain (U.S. Government work) |
 | 4 | `census_cenpop` | 2020 Centers of Population by Census Tract | U.S. Census Bureau | 2020 | 把县级人口、就业、GDP 按人口分布分配到六边形（约 8.5 万个普查区） | Public domain (U.S. Government work) |
 | 5 | `census_pep` | Population Estimates, Vintage 2025 (April 2020 – July 2025): counties, states, CBSAs | U.S. Census Bureau, Population Estimates Program | 2025 | 最新人口、2020→2025 人口增长（县、州、都会区） | Public domain (U.S. Government work) |
-| 6 | `census_acs1` | American Community Survey 2024 1-year estimates, table-based summary files | U.S. Census Bureau | 2024 | 全国/州/都会区：市民构成（职业 C24010、年龄 B01001/B01002、通勤 B08301、学历 B15003、出生地 B05002）、分行业就业 C24030、收入、房租、房价、失业 | Public domain (U.S. Government work) |
+| 6 | `census_acs1` | American Community Survey 2025 1-year estimates, table-based summary files | U.S. Census Bureau | 2025 | 全国/州/都会区：市民构成（职业 C24010、年龄 B01001/B01002、通勤 B08301、学历 B15003、出生地 B05002）、分行业就业 C24030、收入、房租、房价、失业 | Public domain (U.S. Government work) |
 | 7 | `census_acs5` | American Community Survey 2020–2024 5-year estimates, table-based summary files (state, county and CBSA rows) | U.S. Census Bureau | 2024 | 县级透镜：收入、房价、房租、学历、年龄、贫困、宽带、通勤、住房自有率、医保、退伍军人、现役军人、外国出生；小都会区的市民构成 | Public domain (U.S. Government work) |
-| 8 | `bea_gdp` | CAGDP2 — Gross Domestic Product by County and Metropolitan Area, by industry (current dollars) | U.S. Bureau of Economic Analysis | 2024 | 金币 = GDP；城市分行业 GDP（都会区 = 成员县之和） | Public domain (U.S. Government work) |
-| 9 | `bls_qcew` | QCEW 2024 Annual Averages (single file, all areas) | U.S. Bureau of Labor Statistics | 2024 | 粮食/生产/科技/文化 = 对应行业就业人数；城区区位商与城市称号（约 40 个行业） | Public domain (U.S. Government work) |
+| 8 | `bea_gdp` | CAGDP2 — Gross Domestic Product by County and Metropolitan Area, by industry (current dollars) | U.S. Bureau of Economic Analysis | 2025 | 金币 = GDP；城市分行业 GDP（都会区 = 成员县之和） | Public domain (U.S. Government work) |
+| 9 | `bls_qcew` | QCEW 2025 Annual Averages (single file, all areas); 2024 used only to carry forward cells suppressed in 2025 | U.S. Bureau of Labor Statistics | 2025 | 粮食/生产/科技/文化 = 对应行业就业人数；城区区位商与城市称号（约 40 个行业） | Public domain (U.S. Government work) |
 | 10 | `cdc_places` | PLACES: Local Data for Better Health, County Data (2025 release) | Centers for Disease Control and Prevention | 2025 | 健康透镜：肥胖、糖尿病、吸烟、抑郁、缺乏运动、无医保（年龄调整患病率，模型估算） | Public domain (U.S. Government work) |
 | 11 | `asarb_religion` | 2020 U.S. Religion Census — Religious Congregations & Adherents Study, county summaries | Association of Statisticians of American Religious Bodies (ASARB), via usreligioncensus.org / ARDA | 2020 | 宗教透镜：县内信众占人口比例、最大宗教团体（非政府来源，按条款署名） | Free use with attribution: Grammich et al., 2020 U.S. Religion Census, ASARB (2023)（非政府） |
-| 12 | `noaa_etopo` | ETOPO1 1 Arc-Minute Global Relief Model (bedrock), served by NOAA ERDDAP dataset etopo180 | NOAA National Centers for Environmental Information | 2009 | 高程与海深：丘陵、山地、雪山判定；海洋深浅色 | Public domain (U.S. Government work) |
-| 13 | `mrlc_nlcd` | National Land Cover Database (NLCD): 2021 Lower 48, 2016 Alaska, 2001 Hawaii and Puerto Rico | U.S. Geological Survey / Multi-Resolution Land Characteristics Consortium | 2021 | 土地覆盖：森林、农田、草地、荒漠灌丛、湿地、城郊（每格各类占比） | Public domain (U.S. Government work) |
+| 12 | `noaa_etopo` | ETOPO1 1 Arc-Minute Global Relief Model (bedrock), served by NOAA ERDDAP dataset etopo180 | NOAA National Centers for Environmental Information | 2009 | 高程与海深：丘陵、山地、雪山判定；近海/海洋/深海分级；邻国陆地起伏 | Public domain (U.S. Government work) |
+| 13 | `mrlc_nlcd` | National Land Cover Database (NLCD): Annual NLCD 2024 Lower 48 (Collection 1.1), 2001 Hawaii and Puerto Rico | U.S. Geological Survey / Multi-Resolution Land Characteristics Consortium | 2024 | 土地覆盖：森林、农田、草地、荒漠灌丛、湿地、城郊（每格各类占比） | Public domain (U.S. Government work) |
 | 14 | `ne_50m` | Natural Earth 1:50m — admin-0 countries, lakes, rivers & lake centerlines | Natural Earth (public domain map data, NACIS) | 2023 | 邻国轮廓、湖泊、河流 | Public domain (Natural Earth terms of use)（非政府） |
 | 15 | `ne_10m` | Natural Earth 1:10m — roads and railroads | Natural Earth (public domain map data, NACIS) | 2023 | 公路与铁路线条（仅作地图美术，不参与统计） | Public domain (Natural Earth terms of use)（非政府） |
 | 16 | `eia_860m` | Form EIA-860M Monthly Generator Inventory (October 2026), Operating sheets | U.S. Energy Information Administration | 2026 | 资源：电厂（按厂合并机组，按主要能源归类：煤、天然气、核、水、风、光、石油、地热、生物质、储能） | Public domain (U.S. Government work) |
@@ -97,7 +99,7 @@ web/ (纯 ES modules + Canvas 2D，无框架、无 npm、无构建)
 | 20 | `usace_ports` | Principal Ports of the United States, CY2023 tonnage | U.S. Army Corps of Engineers, Waterborne Commerce Statistics Center (via BTS NTAD) | 2023 | 地块设施：港口（按总吞吐量分级）；港口城区 | Public domain (U.S. Government work) |
 | 21 | `faa_airports` | CY2025 Commercial Service Enplanements and All-Cargo Data; NASR airport locations (NTAD Aviation Facilities) | Federal Aviation Administration (via BTS NTAD for coordinates) | 2025 | 地块设施：机场（按旅客登机量分级）、航空港城区 | Public domain (U.S. Government work) |
 | 22 | `faf5` | Freight Analysis Framework 5.7.1, regional database 2018–2024; FAF5 zone boundaries (NTAD) | Bureau of Transportation Statistics and Federal Highway Administration (data hosted by ORNL) | 2024 | 贸易路线：都会区之间最大的货运流（吨、美元） | Public domain (U.S. Government work) |
-| 23 | `dod_mirta` | Military Installations, Ranges, and Training Areas (MIRTA) — NTAD Military Bases | U.S. Department of Defense, Office of the Assistant Secretary of Defense for Energy, Installations, and Environment (via BTS NTAD) | 2024 | 军事：基地画成要塞，按军种区分；边界多边形（简化） | Public domain (U.S. Government work) |
+| 23 | `dod_mirta` | Military Installations, Ranges, and Training Areas (MIRTA) — NTAD Military Bases | U.S. Department of Defense, Office of the Assistant Secretary of Defense for Energy, Installations, and Environment (via BTS NTAD) | 2024 | 军事：设施画成要塞（按军种区分）；边界多边形只用于定位和计算面积 | Public domain (U.S. Government work) |
 | 24 | `dmdc_personnel` | Number of Military and DoD Appropriated Fund Civilian Personnel by Duty Location and Service (Sep 2026) | Defense Manpower Data Center (DMDC) | 2026 | 军事顾问：分州分军种现役、国民警卫队/预备役、文职人数 | Public domain (U.S. Government work) |
 | 25 | `oldcc_spending` | Defense Spending by State, Fiscal Year 2024 (online data workbook) | DoD Office of Local Defense Community Cooperation (OLDCC) | 2024 | 军事顾问：分州国防合同、工资、总支出、占州 GDP 比例 | Public domain (U.S. Government work) |
 | 26 | `nps_units` | NPS Land Resources Division Boundary and Tract Data Service — park unit boundaries | National Park Service | 2026 | 国家公园边界与中心点（奇观定位） | Public domain (U.S. Government work) |
@@ -117,8 +119,10 @@ web/ (纯 ES modules + Canvas 2D，无框架、无 npm、无构建)
 3. **斜体加星号 = 估算；“无数据” ≠ 0**。保密抑制、未发布的格子保持空值。
 4. **看不到的设施可能只是没到门槛**：电厂 ≥ 50 MW、矿山 ≥ 10 人、港口按吨位、机场 ≥ 10 万登机人次……全部门槛在年鉴“选取规则”。
 5. **县级着色图会被大县主导视觉**，配合六边形人口透镜看。
-6. **年份不完全一致**：GDP 2025、人口 2025、就业 2024、ACS 2020–2024、土地覆盖 2001–2021、贸易 2024、灾害止于 2024/2026。
-7. **游戏化只是隐喻**：“科技”= 专业科技服务 + 高校就业，不代表创新产出；“粮食”= 受雇农业就业，自雇农民不在内。
+6. **年份不完全一致**：GDP 2025、人口 2025、就业 2025（部分保密格由 2024 顺延，标估算）、ACS 1 年 2025 / 5 年 2020–2024、土地覆盖本土 2024 / 岛屿 2001、贸易 2024、灾害止于 2024/2026。
+7. **全国合计 = 地图范围合计**：含波多黎各、不含阿拉斯加，所以和官方“全美”数字不同；顾问页并列给出官方 50 州 + DC 合计。
+8. **海洋和邻国格子只是背景**，不带任何统计。
+9. **游戏化只是隐喻**：“科技”= 专业科技服务 + 高校就业，不代表创新产出；“粮食”= 受雇农业就业，自雇农民不在内。
 
 ## 许可与署名 / License & credits
 
