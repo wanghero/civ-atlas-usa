@@ -1,0 +1,512 @@
+{
+ "contract": "1.0",
+ "version": "1.1.0",
+ "built_at": "2026-12-03T20:43:16Z",
+ "title": "United States — a hex atlas from open data",
+ "title_zh": "美利坚 · 开放数据六边形地图",
+ "grid": {
+  "R": 25000.0,
+  "orientation": "pointy",
+  "area_km2": 1623.8,
+  "geom_unit": 100,
+  "hex_count": 4929
+ },
+ "extent": [
+  -2601474,
+  135000,
+  2796329,
+  3240000
+ ],
+ "regions": {
+  "conus": {
+   "label": "Lower 48 + DC",
+   "albers": {
+    "lat0": 23,
+    "lon0": -96,
+    "p1": 29.5,
+    "p2": 45.5,
+    "dx": 0.0,
+    "dy": 0.0
+   },
+   "frame": [
+    -2428269,
+    210000,
+    2341666,
+    3240000
+   ]
+  },
+  "hi": {
+   "label": "Hawaii (inset)",
+   "albers": {
+    "lat0": 3,
+    "lon0": -157,
+    "p1": 8,
+    "p2": 18,
+    "dx": -2250000,
+    "dy": -1450000
+   },
+   "frame": [
+    -2601474,
+    247500,
+    -1945160,
+    765000
+   ]
+  },
+  "pr": {
+   "label": "Puerto Rico (inset)",
+   "albers": {
+    "lat0": 17,
+    "lon0": -66.5,
+    "p1": 17.5,
+    "p2": 18.5,
+    "dx": 2600000,
+    "dy": 105000
+   },
+   "frame": [
+    2443124,
+    135000,
+    2796329,
+    352500
+   ]
+  }
+ },
+ "yields": {
+  "gold": {
+   "label": "Gold (GDP)",
+   "label_zh": "金币（GDP）",
+   "unit": "USD",
+   "source": [
+    "bea_gdp"
+   ],
+   "year": "2025",
+   "desc": "Gross domestic product, current dollars (BEA CAGDP2), summed over mapped counties (Alaska excluded; Puerto Rico has no county GDP).",
+   "total": 30622946248999,
+   "format": "usd"
+  },
+  "food": {
+   "label": "Food",
+   "label_zh": "粮食",
+   "unit": "jobs",
+   "source": [
+    "bls_qcew"
+   ],
+   "year": "2025",
+   "desc": "Private employment in agriculture, forestry, fishing & hunting (NAICS 11), QCEW {year} annual average.",
+   "naics": [
+    "11"
+   ],
+   "total": 1233262,
+   "format": "int"
+  },
+  "production": {
+   "label": "Production",
+   "label_zh": "生产",
+   "unit": "jobs",
+   "source": [
+    "bls_qcew"
+   ],
+   "year": "2025",
+   "desc": "Private employment in mining (21), construction (23) and manufacturing (31-33), QCEW {year}.",
+   "naics": [
+    "21",
+    "23",
+    "31-33"
+   ],
+   "total": 21339399,
+   "format": "int"
+  },
+  "science": {
+   "label": "Science",
+   "label_zh": "科技",
+   "unit": "jobs",
+   "source": [
+    "bls_qcew"
+   ],
+   "year": "2025",
+   "desc": "Private professional, scientific & technical services (54) plus junior colleges and universities of all ownerships (6112, 6113), QCEW {year}.",
+   "naics": [
+    "54",
+    "6112",
+    "6113"
+   ],
+   "total": 14176838,
+   "format": "int"
+  },
+  "culture": {
+   "label": "Culture",
+   "label_zh": "文化",
+   "unit": "jobs",
+   "source": [
+    "bls_qcew"
+   ],
+   "year": "2025",
+   "desc": "Private arts, entertainment & recreation (71) plus information (51: publishing, film, broadcasting, software), QCEW {year}.",
+   "naics": [
+    "71",
+    "51"
+   ],
+   "total": 5487062,
+   "format": "int"
+  }
+ },
+ "rules": {
+  "hex_radius_m": {
+   "value": 25000.0,
+   "desc": "Hex centre-to-corner distance; each hex covers 1,623.8 km² on an equal-area (Albers) plane."
+  },
+  "hex_min_land_share": {
+   "value": 0.3,
+   "desc": "A hex is U.S. land if at least 30% of its area is land of a U.S. county (2.5 km raster), or if it holds the largest piece of a county that would otherwise vanish. Coasts are drawn as hex edges, so a lower share would push every coastline out to sea."
+  },
+  "raster_cell_m": {
+   "value": 2500.0,
+   "desc": "County shares per hex are counted on a 2.5 km raster."
+  },
+  "world_margin_m": {
+   "value": 200000,
+   "desc": "The map shows 200 km of sea and neighbouring land around the Lower 48; Hawaii and Puerto Rico sit in inset frames with 60 km around their hexes."
+  },
+  "foreign_min_share": {
+   "value": 0.3,
+   "desc": "A non-U.S. hex is neighbouring-country land if at least 30% of it is a Natural Earth 1:50m country, or if that land plus U.S. land covers at least half of it. Neighbouring land is scenery only (no statistics)."
+  },
+  "lake_rule": {
+   "value": "lake share >= half the water",
+   "desc": "A water hex is a lake if Natural Earth 1:50m lakes cover at least half of its water; otherwise it is sea."
+  },
+  "sea_depth_classes_m": {
+   "value": [
+    -200,
+    -3000
+   ],
+   "desc": "Sea hexes: 'coast' if next to land or the ETOPO1 mean is shallower than 200 m; 'deep' below 3,000 m; 'ocean' in between."
+  },
+  "relief_mountains_m": {
+   "value": 900,
+   "desc": "Mountains: elevation range inside the hex (ETOPO1 samples, ~7 km apart) of at least 900 m."
+  },
+  "relief_hills_m": {
+   "value": 300,
+   "desc": "Hills: elevation range of at least 300 m (and below the mountain threshold)."
+  },
+  "snowcap_m": {
+   "value": {
+    "conus": 3000,
+    "hi": 3500,
+    "pr": 9999
+   },
+   "desc": "Mountain hexes whose highest sample exceeds this elevation are drawn with snow caps."
+  },
+  "snow_ice_share": {
+   "value": 0.25,
+   "desc": "Snow terrain: perennial ice/snow (NLCD 12) covers at least 25% of classified pixels."
+  },
+  "desert_share": {
+   "value": 0.5,
+   "desc": "Desert: shrub/scrub plus barren land (NLCD 52, 31) cover at least 50%."
+  },
+  "plains_share": {
+   "value": 0.3,
+   "desc": "Plains (dry grass/steppe): grassland (71) at least 30%, or shrub+barren at least 30%."
+  },
+  "suburb_share": {
+   "value": 0.18,
+   "desc": "Suburb feature: developed land (NLCD 21–24) at least 18%."
+  },
+  "wetland_share": {
+   "value": 0.25,
+   "desc": "Wetland feature: woody + emergent wetlands (90, 95) at least 25%."
+  },
+  "forest_share": {
+   "value": 0.4,
+   "desc": "Forest feature: deciduous, evergreen and mixed forest (41–43) at least 40%."
+  },
+  "farm_share": {
+   "value": 0.35,
+   "desc": "Farmland feature: cultivated crops + pasture/hay (82, 81) at least 35%."
+  },
+  "city_definition": {
+   "value": "CBSA 2023",
+   "desc": "Every metropolitan and micropolitan statistical area (OMB July 2023 delineation) with at least one county on the map is a city."
+  },
+  "city_tiers": {
+   "value": [
+    50000,
+    150000,
+    500000,
+    2000000,
+    6000000
+   ],
+   "desc": "City size tier 1–6 by 2025 population: <50k village, <150k town, <500k city, <2M large city, <6M metropolis, ≥6M megalopolis."
+  },
+  "city_rescue": {
+   "value": "largest county share",
+   "desc": "A metro or micro area whose counties never cover most of a hex still gets one: the hex where its counties cover the largest share (taken from the neighbouring city that owns it). Statistics stay with the counties; only city ownership of that hex changes."
+  },
+  "capitals": {
+   "value": "50 capitals (Alaska excluded) + Washington, DC",
+   "desc": "A city carries a capital star if its territory contains the state capital (fixed list, located by the Census Gazetteer place point); Washington, DC is the national capital."
+  },
+  "district_min_lq": {
+   "value": 1.25,
+   "desc": "A district is built when the city's location quotient for its industries is at least 1.25 …"
+  },
+  "district_min_jobs": {
+   "value": 500,
+   "desc": "… and those industries employ at least 500 people (QCEW annual average)."
+  },
+  "district_slots": {
+   "value": "tier + 1",
+   "desc": "A city keeps at most (tier + 1) districts, highest LQ first (village 2 … megalopolis 7)."
+  },
+  "encampment_min_lq": {
+   "value": 2.0,
+   "desc": "Encampment: armed-forces residents per capita at least 2× the U.S. rate and ≥500 service members, plus at least one MIRTA site in the territory."
+  },
+  "title_rule": {
+   "value": "max LQ/min_lq",
+   "desc": "City title: among titles whose LQ and job thresholds are met, the one with the largest LQ ÷ threshold. Otherwise 'Diversified City'."
+  },
+  "similar_cities": {
+   "value": 5,
+   "desc": "Similar cities: the 5 nearest by cosine similarity of log sector LQs (19 NAICS sectors), same size class ±1 tier."
+  },
+  "lq_source": {
+   "value": "QCEW MSA rows where published, otherwise member-county sums",
+   "desc": "The 2025 QCEW file publishes MSA totals but no MSA industry detail, so industry jobs are member-county sums (suppressed county cells filled as described in qcew_suppression_fill and flagged). Metros use QCEW's own MSA totals; a suppressed MSA cell is replaced by the sum of the member counties' disclosed values (a lower bound, flagged partial). Micropolitan areas sum their counties. Within a multi-industry group, suppressed industries are left out of both the city share and the U.S. base."
+  },
+  "plant_min_mw": {
+   "value": 50,
+   "desc": "Power plants shown as resources: operating nameplate capacity of at least 50 MW (EIA-860M, Oct 2026)."
+  },
+  "mine_status": {
+   "value": [
+    "Active"
+   ],
+   "desc": "MSHA mines shown: status 'Active'; metal/non-metal mines need at least 10 employees."
+  },
+  "mine_min_employees": {
+   "value": 10,
+   "desc": "Minimum reported employees for an active metal/non-metal mine to appear."
+  },
+  "coal_min_tons": {
+   "value": 100000,
+   "desc": "Coal mines shown: 2025 production of at least 100,000 short tons (EIA), located via MSHA ID."
+  },
+  "shale_play_hex": {
+   "value": "centre-in-play",
+   "desc": "A hex carries an oil & gas resource if its centre lies inside an EIA tight-oil/shale-gas play boundary."
+  },
+  "port_tiers_tons": {
+   "value": [
+    10000000,
+    30000000,
+    100000000
+   ],
+   "desc": "Port tier 1–4 by CY2023 total tonnage: <10M, 10–30M, 30–100M, ≥100M short tons. All 150 USACE principal ports are shown."
+  },
+  "airport_min_enplanements": {
+   "value": 100000,
+   "desc": "Airports shown: at least 100,000 CY2025 enplanements (FAA commercial-service list)."
+  },
+  "airport_tiers": {
+   "value": [
+    1000000,
+    10000000,
+    30000000
+   ],
+   "desc": "Airport tier 1–4 by CY2025 enplanements: <1M, 1–10M, 10–30M, ≥30M."
+  },
+  "base_status": {
+   "value": "all MIRTA sites",
+   "desc": "Every MIRTA site is drawn as a fort; branch from siteReportingComponent. Guard/Reserve sites drawn smaller."
+  },
+  "wonder_parks": {
+   "value": 12,
+   "desc": "Park wonders: the 12 National Parks (NPS unit type 'National Parks') with the most 2025 recreation visits."
+  },
+  "wonder_universities": {
+   "value": 12,
+   "desc": "University wonders: the 12 institutions with the largest FY2025 total R&D expenditures (NSF HERD)."
+  },
+  "wonder_landmarks": {
+   "value": "hand-picked",
+   "desc": "Landmark wonders: a hand-picked list of National Historic Landmarks (NRHP points), chosen for recognisability; listed in DECISIONS.md."
+  },
+  "trade_routes": {
+   "value": 40,
+   "desc": "Trade routes: the 40 largest domestic freight flows (both directions combined, thousand tons, FAF5.7.1, 2024) between two metropolitan FAF zones. 'Remainder of state' and whole-state zones are excluded."
+  },
+  "trade_zone_city": {
+   "value": 150000,
+   "desc": "A FAF zone is drawn at the metro whose CBSA title starts with the zone's name (nearest if several); otherwise at the nearest city centre within 150 km. Flows between two parts of the same metro are dropped."
+  },
+  "qcew_suppression_fill": {
+   "value": "state residual",
+   "desc": "A county industry cell suppressed by QCEW 2025 but published in 2024 is carried forward (2024 value x the county's change in total jobs); any cell still suppressed is filled with (state total − disclosed counties) shared by county total employment. Both are flagged as estimates."
+  },
+  "bea_merged_counties": {
+   "value": "state residual by wages",
+   "desc": "Counties that BEA reports only inside a merged area (Virginia independent cities, old Connecticut counties, Kalawao) get the state residual GDP shared by QCEW total wages, flagged as an estimate."
+  }
+ },
+ "layers": {
+  "terrain": {
+   "title": "Terrain",
+   "title_zh": "地形",
+   "sources": [
+    "noaa_etopo",
+    "mrlc_nlcd"
+   ],
+   "caveat": "Each 25 km hex gets one terrain and one feature by fixed thresholds (see rules); mixed landscapes are simplified. NLCD years differ: Lower 48 2024 (Annual NLCD), Hawaii and Puerto Rico 2001. ETOPO1 sampled every ~7 km.",
+   "caveat_zh": "每个 25 公里六边形按固定阈值只取一种地形和一种地貌，混合地貌被简化。NLCD 年份不同：本土 2024（年度 NLCD）、夏威夷与波多黎各 2001。ETOPO1 约每 7 公里取样。"
+  },
+  "world": {
+   "title": "Sea and neighbouring land",
+   "title_zh": "海洋与邻国",
+   "sources": [
+    "noaa_etopo",
+    "ne_50m"
+   ],
+   "caveat": "Hexes around the U.S. are scenery: sea depth classes from ETOPO1, lakes and neighbouring countries from Natural Earth 1:50m. They carry no statistics. Coastlines follow hex edges, so small islands and narrow peninsulas below the 30% land rule are not shown.",
+   "caveat_zh": "美国以外的六边形只是背景：海深分级来自 ETOPO1，湖泊和邻国来自 Natural Earth 1:50m，不带任何统计。海岸沿六边形边走，陆地不足 30% 的小岛和窄半岛不显示。"
+  },
+  "water": {
+   "title": "Rivers and lakes",
+   "title_zh": "河流湖泊",
+   "sources": [
+    "ne_50m"
+   ],
+   "caveat": "Natural Earth 1:50m shows only major rivers and lakes; it is cartographic, not hydrologic, data.",
+   "caveat_zh": "Natural Earth 1:50m 只含主要河流湖泊，是制图数据而非水文数据。"
+  },
+  "roads_rail": {
+   "title": "Roads and railroads (art)",
+   "title_zh": "公路与铁路（美术）",
+   "sources": [
+    "ne_10m"
+   ],
+   "caveat": "Natural Earth 1:10m lines, drawn for atmosphere only. They are not used in any statistic.",
+   "caveat_zh": "Natural Earth 1:10m 线条，仅作地图美术，不参与任何统计。"
+  },
+  "hex_yields": {
+   "title": "Hex yields and population",
+   "title_zh": "格子产出与人口",
+   "sources": [
+    "census_pep",
+    "census_cenpop",
+    "bea_gdp",
+    "bls_qcew"
+   ],
+   "estimated": true,
+   "caveat": "County numbers spread over hexes by where people lived in 2020 (tract centres). Jobs and GDP are counted where people work, so this spreading is an approximation.",
+   "caveat_zh": "县级数值按 2020 年普查区人口分布摊到六边形；就业与 GDP 本按工作地统计，所以这是近似。"
+  },
+  "cities": {
+   "title": "Cities",
+   "title_zh": "城市",
+   "sources": [
+    "census_cbsa",
+    "census_pep",
+    "census_gazetteer",
+    "bls_qcew",
+    "bea_gdp",
+    "census_acs1",
+    "census_acs5"
+   ],
+   "caveat": "A city is a whole metro/micro area (CBSA), so its territory includes suburbs and rural counties. QCEW suppression hides some industries; districts and titles can be missing for that reason.",
+   "caveat_zh": "城市 = 整个都会/微都会区（CBSA），领土含郊区与乡村县。QCEW 保密抑制会隐藏部分行业，城区与称号可能因此缺失。"
+  },
+  "resources": {
+   "title": "Resources",
+   "title_zh": "资源",
+   "sources": [
+    "eia_860m",
+    "eia_coal",
+    "msha_mines",
+    "eia_shale"
+   ],
+   "caveat": "Plants by nameplate capacity, not generation. Oil & gas plays are geological boundaries, not production.",
+   "caveat_zh": "电厂按铭牌容量而非发电量；油气区带是地质边界而非产量。"
+  },
+  "improvements": {
+   "title": "Ports and airports",
+   "title_zh": "港口与机场",
+   "sources": [
+    "usace_ports",
+    "faa_airports"
+   ],
+   "caveat": "Port tonnage CY2023 (USACE); airport enplanements CY2025 (FAA).",
+   "caveat_zh": "港口吞吐量为 2023 年（USACE）；机场登机量为 2025 年（FAA）。"
+  },
+  "trade": {
+   "title": "Trade routes",
+   "title_zh": "贸易路线",
+   "sources": [
+    "faf5"
+   ],
+   "caveat": "FAF5 is a modelled estimate combining surveys; flows are between FAF zones, which approximate metros.",
+   "caveat_zh": "FAF5 是融合多项调查的模型估算；流量在 FAF 分区之间，分区近似都会区。"
+  },
+  "military": {
+   "title": "Military",
+   "title_zh": "军事",
+   "sources": [
+    "dod_mirta",
+    "dmdc_personnel",
+    "oldcc_spending",
+    "census_acs5"
+   ],
+   "caveat": "MIRTA lists sites, not their size or mission. Personnel are by duty station (DMDC), residents by home (ACS).",
+   "caveat_zh": "MIRTA 只列设施，不反映规模或任务。人员按驻地（DMDC），居民按住址（ACS）。"
+  },
+  "wonders": {
+   "title": "Wonders",
+   "title_zh": "奇观",
+   "sources": [
+    "nps_visits",
+    "nps_units",
+    "nsf_herd",
+    "nces_ipeds",
+    "nps_nrhp"
+   ],
+   "caveat": "Parks ranked by recreation visits, universities by R&D spending; landmarks are a hand-picked list.",
+   "caveat_zh": "公园按游憩访问量、大学按研发经费排名；地标为手选。"
+  },
+  "lenses": {
+   "title": "Lenses",
+   "title_zh": "透镜",
+   "sources": [
+    "census_acs5",
+    "cdc_places",
+    "asarb_religion",
+    "fema_declarations",
+    "mrlc_nlcd",
+    "census_pep",
+    "bea_gdp",
+    "bls_qcew"
+   ],
+   "caveat": "County choropleths: big empty counties dominate the eye. ACS 5-year values are period averages with sampling error.",
+   "caveat_zh": "县级着色图：面积大的空旷县在视觉上占主导。ACS 5 年数据是期间平均且有抽样误差。"
+  }
+ },
+ "national": {
+  "scope": "48 states + DC + Hawaii + Puerto Rico (Alaska excluded)",
+  "official_us": {
+   "scope": "50 states + DC",
+   "pop": 341784857,
+   "gdp": 30861292000000,
+   "food": 1231078,
+   "production": 21401714,
+   "science": 14525871,
+   "culture": 5518633
+  },
+  "pop": 344281896,
+  "pop_year": 2025,
+  "gdp": 30622946248999,
+  "gdp_year": 2025,
+  "counties": 3192,
+  "cities": 922,
+  "metros": 390
+ }
+}

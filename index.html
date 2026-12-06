@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>美利坚 · 开放数据六边形地图</title>
+<meta name="description" content="A Civilization-style hex atlas of the United States built only from official open data. Every number traces back to its source file.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 9v14L16 30 4 23V9z' fill='%23d4a64a' stroke='%23172530' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="map" aria-label="Map of the United States as hexagons" role="img"></canvas>
+  <header id="topbar" aria-label="National yields"></header>
+  <nav id="rail" aria-label="Main"></nav>
+  <div id="search-wrap"></div>
+  <aside id="drawer" aria-live="polite" hidden></aside>
+  <div id="legend" hidden></div>
+  <div id="tooltip" role="tooltip" hidden></div>
+  <div id="toast" role="status" hidden></div>
+  <div id="page" hidden></div>
+  <div id="boot" role="status">
+    <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><path class="boot-hex" d="M32 4 56 18v28L32 60 8 46V18z"/></svg>
+    <p id="boot-msg">正在载入地图数据…</p>
+    <div id="boot-bar"><span></span></div>
+  </div>
+</div>
+<noscript>This atlas needs JavaScript to draw the map. 这个地图需要启用 JavaScript。</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
