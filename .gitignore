@@ -12,3 +12,4 @@ uv.lock
 data/quality_report.txt
 web/data/
 *.log
+CLAUDE.local.md

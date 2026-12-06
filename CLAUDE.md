@@ -15,3 +15,4 @@
 
 ## 端口约束
 - 本地预览固定 8060（`pipeline/cli.py` 的 `PORT`），已登记在 ~/.claude/ports.md；改端口先查该表
+- 本机 Tailscale 访问方式见 CLAUDE.local.md（不进 git）
