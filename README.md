@@ -3,6 +3,8 @@
 一张“文明”式的美国六边形地图：地形、城市、资源、奇观、贸易路线和军事要塞都画在 4,929 个 25 公里美国陆地六边形上（本土 48 州 + DC，加夏威夷、波多黎各插图；不含阿拉斯加），四周是海洋和邻国格子组成的完整棋盘——
 但它不是游戏，而是一张可浏览的数据可视化。地图上的每个数字都来自 32 个官方开放数据源，并能在“年鉴”页追溯到具体文件、URL 和 sha256。
 
+**在线访问 / Live site:** https://wanghero.github.io/civ-atlas-usa/
+
 A Civilization-style hex map of the United States built only from official open data. It is a data
 visualization to browse, not a game. Every number traces back to a source file in the in-app Almanac.
 

@@ -16,3 +16,7 @@
 ## 端口约束
 - 本地预览固定 8060（`pipeline/cli.py` 的 `PORT`），已登记在 ~/.claude/ports.md；改端口先查该表
 - 本机 Tailscale 访问方式见 CLAUDE.local.md（不进 git）
+
+## 发布
+- GitHub：wanghero/civ-atlas-usa（公开）。master 放源码；gh-pages 放构建好的网站（`uv run civ.py package` 后，把 `dist/civ-atlas-usa-<版本>-site.zip` 的内容加 `.nojekyll` 推到 gh-pages）
+- 在线地址：https://wanghero.github.io/civ-atlas-usa/
