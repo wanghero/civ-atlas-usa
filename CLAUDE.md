@@ -20,3 +20,4 @@
 ## 发布
 - GitHub：wanghero/civ-atlas-usa（公开）。master 放源码；gh-pages 放构建好的网站（`uv run civ.py package` 后，把 `dist/civ-atlas-usa-<版本>-site.zip` 的内容加 `.nojekyll` 推到 gh-pages）
 - 在线地址：https://wanghero.github.io/civ-atlas-usa/
+- README.md 是英文（GitHub 默认显示），中文版是 README.zh-CN.md，两份要同步改；全部提示词公开在 PROMPTS.md，有新的提示词时按时间顺序追加（原文 + 英文翻译）

@@ -1,133 +1,389 @@
-# 美利坚 · 开放数据六边形地图 / Civ Atlas USA
+# Civ Atlas USA
 
-一张“文明”式的美国六边形地图：地形、城市、资源、奇观、贸易路线和军事要塞都画在 4,929 个 25 公里美国陆地六边形上（本土 48 州 + DC，加夏威夷、波多黎各插图；不含阿拉斯加），四周是海洋和邻国格子组成的完整棋盘——
-但它不是游戏，而是一张可浏览的数据可视化。地图上的每个数字都来自 32 个官方开放数据源，并能在“年鉴”页追溯到具体文件、URL 和 sha256。
+**English** · [中文](README.zh-CN.md)
 
-**在线访问 / Live site:** https://wanghero.github.io/civ-atlas-usa/
+**A Civilization-style hex map of the United States, built entirely from official open data.**
 
-A Civilization-style hex map of the United States built only from official open data. It is a data
-visualization to browse, not a game. Every number traces back to a source file in the in-app Almanac.
+**Live site:** https://wanghero.github.io/civ-atlas-usa/
 
-## 功能 / Features
+Civ Atlas USA lays the country out as a strategy-game board. There are 4,929 equal-area hexes of US land, each 25 km across. They hold painted terrain, 922 growing cities, power plants and mines, ports and airports, wonders, trade caravans and military forts. A full board of sea, lake and neighbouring-country hexes surrounds them.
 
-- **地图**：整张图都是六边形：代码绘制的地形格（森林、农田、丘陵、雪山、荒漠、湿地、郊区，带山体阴影），三档深浅的海、五大湖、暗色的邻国陆地；海岸和州界沿六边形边走；大号间隔字体州名；夏威夷/波多黎各插图。缩放、拖动、双指缩放、键盘（方向键、+/-、`/` 搜索、Esc）。
-- **城市**：922 个都会/微都会区按人口从村庄长成天际线；旗帜是“人口胶囊 + 首府星 + 名字 + 称号图标”，放大后加五项产出；点开看城市视图：称号、城区（区位商）、市民构成、劳动力、分行业 GDP、资源与设施、相似城市。
-- **州面板**：远景点击陆地打开州：人口与增长、五项产出在 51 个州级单位中的排名、日常数字与各州中位数对比、主要行业就业、最大城市；州沿六边形边描出轮廓。
-- **小地图与透镜栏**：底部小地图（点击或拖动跳转）；右下角常用透镜（资源开关、地形、人口、收入、学历、金币、全部透镜）。
-- **五项产出**：顶栏显示地图范围的金币（GDP）、粮食、生产、科技、文化，点开是城市与州排行榜。
-- **透镜**：28 个县级着色 + 6 个六边形产出透镜；图例是可拖动筛选的直方图，类别透镜可逐项开关。
-- **顾问**：能源与资源、经济、人口、住房、知识、土地、军事、商贸、文化。点列表行在地图定位；点地图上的城市/州/县会在列表中标出。
-- **数据探索**：州 / 城市 / 县任意两列做散点图和可排序表格，框选的地方在地图上高亮。
-- **年鉴**：每个来源的文件、URL、sha256、大小、下载日期；全部选取规则；各图层局限；最近一次数据检查结果。
-- **分享**：URL hash 记录视角、透镜、图层、打开的面板；一键生成 1200×630 分享图。
-- **手机可用**：底部导航、底部抽屉、触摸缩放。
-- **开发页**：`/dev/gallery.html` 美术画廊（全部素材 × 4 个缩放级别）；`/dev/trailer.html` 预告片生成器（浏览器内逐帧渲染 30 秒 1080p MP4，代码合成原创配乐）。
-- **更新记录**：`#/changelog`（侧栏底部版本号进入），数据在 `web/js/changelog-data.js`。
+It is **not a game**. Nothing is simulated and there is nothing to win. It is a data visualization you browse like a game map.
 
-## 快速开始 / Quick start
+Every number comes from one of 32 public datasets, nearly all published by US federal agencies. The in-app **Almanac** traces each one back to the exact file, URL, SHA-256 hash, size and download date.
 
-需要 [uv](https://docs.astral.sh/uv/) 和 Python 3.11+（只用标准库，无第三方依赖）。
+Coverage is the contiguous 48 states, Washington DC, and insets for Hawaii and Puerto Rico. Alaska is intentionally left out; see [Scope](#scope-what-is-on-the-map-and-what-is-not).
+
+> **Inspired by Andrej Karpathy's [USA Civ](https://karpathy.ai/usaciv/).** The idea of drawing a real country as a Civ-style hex map from public data comes from that project. So do several v1.1 interface ideas: big state names, population banners, a minimap, a lens dock and a state panel. **No code, art or data files from it were used.** The pipeline, renderer, icons, data choices and mapping rules here were all written from scratch. This project has no connection to Andrej Karpathy and is not endorsed by him. See [Credits](#license-and-credits).
+>
+> **Built by an AI agent from published prompts.** Claude Code (Claude Opus 5.5) built the whole project on its own from a short series of prompts. Every prompt is published, word for word, in **[PROMPTS.md](PROMPTS.md)**.
+
+---
+
+## Contents
+
+- [What you can do](#what-you-can-do)
+- [How game concepts map to real data](#how-game-concepts-map-to-real-data)
+- [Scope: what is on the map, and what is not](#scope-what-is-on-the-map-and-what-is-not)
+- [Quick start](#quick-start)
+- [Architecture](#architecture)
+- [Data quality checks and tests](#data-quality-checks-and-tests)
+- [Adding a data source](#adding-a-data-source)
+- [Data sources](#data-sources)
+- [How to read this map honestly](#how-to-read-this-map-honestly)
+- [Version history](#version-history)
+- [License and credits](#license-and-credits)
+
+---
+
+## What you can do
+
+### The map
+- **The whole board is hexes.** US land is drawn as terrain tiles:
+  - forest
+  - farmland (patchwork)
+  - grassland and plains
+  - hills
+  - mountains, with snow-capped peaks
+  - desert scrub
+  - wetland
+  - suburbs
+
+  Hill shading is lit from the north-west, computed from height differences between neighbouring hexes.
+
+  Beyond the coast:
+  - The sea comes in three depths: coast, ocean and deep ocean, classed from NOAA bathymetry.
+  - The Great Lakes and other large lakes are lake hexes.
+  - Canada, Mexico, Cuba, the Bahamas and other neighbours appear as muted land hexes.
+- **Coastlines, state borders and city territories follow hex edges**, as on a game board.
+- **Large state names** are spaced to fit each state's widest row of hexes and scale with the zoom. They are shown in English or Chinese.
+- **Rivers, lakes, roads and railways** are drawn as map art.
+- **Hawaii and Puerto Rico** sit in framed insets. Each is projected with its own Albers parameters and shifted into place without rescaling, so their hexes keep the same area as the mainland.
+- **Navigation**: zoom with the wheel or pinch, and pan by dragging. Keyboard shortcuts are arrow keys, `+`/`-`, `/` to search and `Esc` to close.
+- **Minimap** at the bottom left: the whole board with the current view as a box. Click or drag on it to jump.
+- **Quick-lens dock** at the bottom right: a resources toggle, terrain, population, income, degrees, gold, and "All lenses".
+
+### Cities
+- **922 cities.** Each city is a Core-Based Statistical Area: 390 metropolitan and 532 micropolitan areas. Their territory is the set of hexes their member counties cover.
+- Cities **grow from a village to a skyline** across six population tiers: 50k, 150k, 500k, 2M and 6M. All city art is drawn in code.
+- **City banners** show:
+  - a coloured population pill
+  - a **star** for state capitals, and a larger star for Washington DC
+  - the name
+  - a small icon for the city's title
+
+  Zoom in and the banners also show the five yields.
+- **City view** (click a city):
+  - **Title.** Examples: *Tech City*, *Motor City*, *Oil City*, *Steel City*, *College Town*, *Garrison City*, *Resort Town*, *Casino City*, *Film City*, *Port City*. There are 18 titles; a city that meets none is a *Diversified City*. Titles come from industry location quotients with explicit thresholds.
+  - **Districts.** Campus, Commercial Hub, Industrial Zone, Harbor, Theater Square, Aerodrome, Entertainment Complex, Energy Works, Medical Campus and Encampment. A city earns one when its location quotient is at least 1.25 with at least 500 jobs. Some districts need a physical asset: a Harbor needs a principal port, an Aerodrome needs an airport, and an Encampment needs a military site.
+  - **Citizens.** The real workforce grouped by occupation, age, commute mode, education and birthplace (ACS).
+  - **Workforce and GDP by industry.**
+  - **Resources and sites** in the territory.
+  - **Similar cities**: cosine similarity of log location quotients, among cities within one tier.
+
+### States
+- At overview zoom, **click any land to open its state panel**. It shows:
+  - population and growth since 2020
+  - the state's rank among the 51 mapped state-level units on each of the five yields
+  - everyday numbers (unemployment, median household income, home value, rent, bachelor's degree share, poverty, GDP per person) against the **median state**
+  - the top industries by jobs (QCEW sectors)
+  - the largest cities
+
+  The state is outlined on the map along its hex edges.
+
+### Yields
+- The top bar shows the five yields totalled over the mapped area: **Gold** (GDP), **Food**, **Production**, **Science** and **Culture**. Click any one for a leaderboard of cities and states.
+
+### Resources, improvements, wonders, trade, military
+- **Resources**:
+  - power plants of at least 50 MW, grouped by primary fuel: coal, gas, nuclear, hydro, wind, solar, oil, geothermal, biomass and storage
+  - coal mines
+  - active metal and non-metal mines
+  - tight-oil and shale-gas plays
+
+  Resources are on by default and thin out by zoom. Rare kinds show first; wind, solar, gas, metal mines, oil-and-gas plays and stone appear as you zoom in.
+- **Improvements**:
+  - ports, in three tonnage tiers
+  - airports, in three passenger tiers
+  - roads and railways (map art only)
+- **Wonders** (39 in all):
+  - the 12 most-visited National Parks
+  - the 12 research universities with the most R&D spending
+  - 15 hand-picked National Historic Landmarks, among them Apollo Mission Control, Fallingwater, Sun Record Company, Taos Pueblo, Hull House, the Alamo and Launch Complex 33
+- **Trade routes**: the 40 largest domestic freight flows between metro areas, drawn as caravan arcs.
+- **Military**: every DoD installation drawn as a fort and coloured by service branch. State-level counts of personnel and defense spending are shown too.
+
+### Lenses
+- **28 county lenses**:
+  - income, poverty, unemployment, GDP per person, production share
+  - population density and growth, median age, foreign-born share
+  - education, broadband, home ownership, home value, rent, commute time, work from home
+  - obesity, diabetes, uninsured, depression
+  - veterans, armed forces
+  - religious adherence and the largest religious group
+  - disaster declarations and the dominant disaster type
+  - forest share and land cover
+- **6 hex lenses**: population and the five yields.
+- Legends are **histograms you can brush** to filter. Categorical lenses let you switch categories on and off.
+- Missing data is shown as grey hatching, never as zero.
+
+### Advisors, Explorer, Almanac, sharing
+- **Advisors**: Energy & Resources, Economy, Population, Housing, Knowledge, Land, Military, Commerce and Culture. The panels and the map are linked both ways. Click a row to fly there; click the map and the row is highlighted.
+- **Explorer**: pick any two columns for states, cities or counties to get a scatter plot and a sortable table. Brushed points light up on the map.
+- **Almanac**: each source with its file, URL, SHA-256, size and download date. It also lists every selection rule and threshold, the caveats of each layer, and the latest data-quality report.
+- **Shareable links**: the URL hash keeps the camera, lens, layers and open panel. A share button renders a 1200×630 image.
+- **Works on phones**: bottom navigation, bottom-sheet panels and touch zoom.
+- **Bilingual**: English and Chinese, switched from the side rail.
+- **Changelog**: `#/changelog`, opened from the version number at the bottom of the side rail.
+
+### Developer pages
+- `/dev/gallery.html`: an art gallery of every asset (terrain, resources, improvements, wonders, districts, cities) at four zoom levels.
+- `/dev/trailer.html`: a trailer generator. It renders a 30-second 1080p MP4 frame by frame in the browser:
+  - H.264 video through WebCodecs, and AAC audio where the browser can encode it
+  - a hand-written MP4 muxer
+  - an original soundtrack synthesized in code with Web Audio: chord progression, plucked arpeggios and synth drums
+
+---
+
+## How game concepts map to real data
+
+| Game concept | Real measure | Source | Rule |
+|---|---|---|---|
+| **Gold** | GDP, current dollars | BEA CAGDP2 2025 | County values. A city is the sum of its member counties. Hex values are spread by population and marked as estimates. |
+| **Food** | Agriculture, forestry, fishing & hunting jobs (NAICS 11) | BLS QCEW 2025 | Self-employed farmers are not counted, so Food is low. |
+| **Production** | Mining (21), construction (23) and manufacturing (31–33) jobs | BLS QCEW 2025 | |
+| **Science** | Professional, scientific & technical services (54), plus colleges and universities (6112, 6113) | BLS QCEW 2025 | |
+| **Culture** | Arts, entertainment & recreation (71), plus information (51) | BLS QCEW 2025 | |
+| **Resources** | Real power plants, coal mines, metal and non-metal mines, shale plays | EIA-860M, EIA coal, MSHA, EIA plays | Plants ≥ 50 MW; coal ≥ 100k short tons a year; mines active with ≥ 10 employees; a hex counts as a play if its centre lies inside one. |
+| **Ports** | Principal-port tonnage, 2023 | USACE via BTS | Tiers at 10M, 30M and 100M short tons. |
+| **Airports** | Passenger enplanements, 2025 | FAA | ≥ 100k enplanements; tiers at 1M, 10M and 30M. |
+| **Cities** | Metropolitan and micropolitan statistical areas (CBSAs), July 2023 delineation | OMB / Census | 922 cities; six tiers by 2025 population. |
+| **City territory** | Hexes covered by member counties | Census | A hex belongs to the county holding most of its area. A small CBSA with no majority hex gets its largest share. |
+| **Capitals** | State capitals and Washington DC | Census Gazetteer | Each capital's point is matched to its county, and from there to that county's city. |
+| **Districts** | Industry location quotient (LQ) | QCEW 2025 | LQ ≥ 1.25 and ≥ 500 jobs; tier + 1 district slots. |
+| **City title** | LQ and jobs in a named industry | QCEW 2025 | Each title has its own `min_lq` and `min_jobs`; for example, Motor City needs NAICS 3361–3363 with LQ ≥ 3 and ≥ 3,000 jobs. The winner has the largest LQ ÷ threshold. |
+| **Citizens** | Workforce by occupation, age, commute, education and birthplace | ACS 1-year, or 5-year for smaller areas | Tables C24010, B01001, B08301, B15003, B05002. |
+| **Wonders** | Most-visited National Parks, top research-spending universities, hand-picked landmarks | NPS Stats 2025, NSF HERD + IPEDS, NRHP | Parks are limited to the "National Park" type, so parkways don't dominate. |
+| **Trade routes** | Largest domestic freight flows between metros | FAF5.7.1 (2024) | Top 40 metro pairs by two-way tonnage. |
+| **Forts** | DoD installations by branch | DoD MIRTA | All sites; staffing from DMDC, spending from OLDCC. |
+| **Terrain** | Elevation, relief and land cover | NOAA ETOPO1, NLCD | Relief ≥ 900 m is mountains and ≥ 300 m is hills. Snow caps start at 3,000 m (3,500 m in Hawaii). Desert is ≥ 50% scrub and barren land, forest ≥ 40%, farmland ≥ 35%, suburb ≥ 18% built up, wetland ≥ 25%. |
+
+Every threshold is stored in `web/data/meta.json → rules`, and the Almanac shows them. [DECISIONS.md](DECISIONS.md), in Chinese, explains why each was chosen.
+
+---
+
+## Scope: what is on the map, and what is not
+
+- **Geography**: the contiguous 48 states, DC, Hawaii and Puerto Rico. That is 4,929 US land hexes: 4,907 mainland, 13 Hawaii and 9 Puerto Rico. Another **6,155 surround hexes** make the full board: neighbouring countries, lakes, coast, ocean and deep ocean. These carry no statistics.
+- **Alaska is excluded** on purpose, to keep a compact board. Its counties are skipped at build time.
+  - National totals are therefore **map-area totals**: they include Puerto Rico and leave out Alaska.
+  - The official 50-state-plus-DC figures are shown next to them in the advisors.
+- **Hex threshold**: a hex counts as US land only if at least 30% of it is land. Every county keeps at least its largest hex, so no county disappears. Islands and narrow peninsulas smaller than a hex, such as the Florida Keys and the Outer Banks, get no hex of their own.
+- **Not covered**: Guam, the US Virgin Islands, American Samoa and the Northern Mariana Islands. They are missing from the 1:20M boundary file and from most sources.
+- **Known gaps**:
+  - Puerto Rico has no county GDP, so its 6 cities show "no data" for Gold.
+  - CDC PLACES is missing for Connecticut's new planning regions and for Puerto Rico.
+  - The religion census is missing 87 counties.
+  - Only about 1,200 of the roughly 2,600 National Historic Landmarks have public coordinates.
+  - NOAA stopped updating its billion-dollar disaster database in 2025, so that data ends in 2024.
+
+---
+
+## Quick start
+
+You need [uv](https://docs.astral.sh/uv/) and Python 3.11+. The pipeline uses **only the Python standard library**; there are no third-party dependencies.
 
 ```bash
-uv run civ.py all        # fetch → process → build → check（首次下载约 450 MB，之后走缓存）
+git clone https://github.com/wanghero/civ-atlas-usa.git
+cd civ-atlas-usa
+uv run civ.py all        # fetch → process → build → check (first download is about 490 MB, then cached)
 uv run civ.py serve      # http://127.0.0.1:8060
 ```
 
-| 命令 | 作用 |
+The built `web/data/*.json`, about 7.5 MB, is committed. To look at the site without downloading anything, serve the `web/` folder with any static server.
+
+| Command | What it does |
 |---|---|
-| `uv run civ.py list` | 列出全部来源与 builder，以及缓存/新鲜度状态 |
-| `uv run civ.py fetch [ids]` | 下载（已缓存的跳过），记录 URL/sha256/大小/日期 |
-| `uv run civ.py process [ids] [--force]` | 原始文件 → `data/interim/<id>.json` |
-| `uv run civ.py build [names] [--force]` | 按依赖顺序运行 builder，输出 `web/data/*.json`；未变化的跳过 |
-| `uv run civ.py check` | 按契约校验全部数据 + 质量报告（PASS/NOTE/WARN/FAIL），有 FAIL 时退出码 1 |
-| `uv run civ.py all` | 以上四步 |
-| `uv run civ.py serve` | 本地静态服务（端口 8060） |
-| `uv run civ.py package` | 打包到 `dist/`：站点 zip（可上传任意静态托管，内含源码包）+ 源码 zip |
-| `uv run python -m unittest discover -s tests -t .` | 单元测试（网格/投影、下载缓存、builder 规则） |
+| `uv run civ.py list` | List every source and builder, with cache and freshness status |
+| `uv run civ.py fetch [ids]` | Download sources (cached files are skipped). Records URL, SHA-256, size and date. |
+| `uv run civ.py process [ids] [--force]` | Raw files → `data/interim/<id>.json` |
+| `uv run civ.py build [names] [--force]` | Run builders in dependency order → `web/data/*.json`. Builders whose outputs are up to date are skipped. |
+| `uv run civ.py check` | Validate all data against the contracts and write the quality report (PASS / NOTE / WARN / FAIL). Exits 1 if anything fails. |
+| `uv run civ.py all` | All four steps above |
+| `uv run civ.py serve` | Local static server on port 8060 |
+| `uv run civ.py package` | Build `dist/`: a site zip for any static host (it includes a source bundle) plus a source zip |
+| `uv run python -m unittest discover -s tests -t .` | Unit tests: grid and projection, download cache, builder rules |
 
-全局参数 `-v` 放在子命令前：`uv run civ.py -v build`。
+Put the global `-v` flag before the subcommand: `uv run civ.py -v build`.
 
-## 架构 / Architecture
+---
+
+## Architecture
 
 ```
-来源 source ──fetch──▶ data/source/<id>/  (原始文件 + _manifest.json)
-          └─process─▶ data/interim/<id>.json  (整洁 JSON)
-builders ────build──▶ data/interim/_*.json, web/data/*.json  (契约见 docs/DATA_CONTRACTS.md)
-check ──────────────▶ web/data/quality.json, data/quality_report.txt
-web/ (纯 ES modules + Canvas 2D，无框架、无 npm、无构建)
+source ──fetch──▶ data/source/<id>/          raw files + _manifest.json (URL, sha256, size, date)
+       └─process─▶ data/interim/<id>.json     tidy JSON, one file per source
+builders ─build──▶ data/interim/_*.json, web/data/*.json   (contracts in docs/DATA_CONTRACTS.md)
+check ───────────▶ web/data/quality.json, data/quality_report.txt
+web/   plain ES modules + Canvas 2D: no framework, no npm, no build step
 ```
 
-- `pipeline/sources/*.py`：每个来源一个模块，`META` + `fetch()` + `process()`。
-- `pipeline/builders/*.py`：声明 `INPUTS`/`OUTPUTS`，按依赖拓扑排序，输出比输入新就跳过：
-  grid → terrain / economy / assets → counties / cities → hexes / trade / states → meta。
-- `pipeline/contracts.py` 是 `docs/DATA_CONTRACTS.md` 的机器可读版本；**改结构先改文档**。
-- 前端核心 `web/js/core/`：`map.js`（相机、瓦片缓存、图层、输入）、`app.js`（路由、抽屉、选择、事件）、`data.js`（载入与索引）。
-- 扩展 `web/js/ext/*.js` 各自 `register(app)`：basemap、selection、cities、assets、trade、lenses、yields、search、advisors、explorer、almanac、share、changelog。逐个动态导入，失败只提示，不影响其他。
-  扩展 API：`app.route(name, fn)`、`app.map.addLayer({id, order, tile, draw})`、`app.addHit({priority, test})`、`app.rail.add({...})`、`app.drawer.open({...})`、`app.select(level, ids)`、`app.on/emit`。
-- 美术 `web/js/art/`：`terrain.js`（地形笔触与地貌）、`icons.js`（产出、资源、改良、奇观、城区、城市）。
+### Pipeline (Python standard library, run with uv)
+- **One module per source** in `pipeline/sources/*.py`. Each has a `META` dict (publisher, year, use, license, homepage), a `fetch()` and a `process()`.
+- **Every download goes through a cache** (`pipeline/core/cache.py`), which records the provenance manifest automatically.
+- **Network tricks that avoid API keys**:
+  - The Census Data API now needs a key, so ACS estimates come from the official table-based summary files.
+  - HTTP Range requests and a binary search on GEO_ID read only the state, county and CBSA rows. This avoids downloading the 250 MB files whole.
+  - ArcGIS REST services are paged through `net.arcgis_query_all`.
+- **Builders** (`pipeline/builders/*.py`) declare `INPUTS` and `OUTPUTS`, are sorted topologically, and skip themselves when their outputs are newer than their inputs. The order is:
+  `grid → world / terrain / economy / assets → counties / cities → hexes / trade / states → meta`
+- **Grid**: equal-area Albers (GRS80) projection with pointy-top axial hexes. The radius is 25 km, so every hex covers 1,623.8 km² and densities can be compared directly.
+  - County values are spread to hexes using about 85,000 Census-tract population centres.
+  - Land cover is classified from a roughly 2 km NLCD raster sampled into each hex.
+- **Contracts**: [docs/DATA_CONTRACTS.md](docs/DATA_CONTRACTS.md) defines every output file. `pipeline/contracts.py` is its machine-readable twin. Structure changes start in the document.
 
-## 添加一个数据源 / Adding a source
+### Front end (no framework, no build)
+- `web/js/core/`:
+  - `map.js`: camera, a 256-px tile cache (one terrain layer plus one lens/territory layer), layers, and pointer, touch and keyboard input
+  - `app.js`: router, drawer, selection, events
+  - `data.js`: loading and indexes
+  - `hex.js`, `format.js`, `i18n.js`
+- `web/js/ext/*.js`: **extensions**, each exporting `register(app)`. They are basemap, selection, cities, assets, trade, lenses, yields, search, advisors, explorer, almanac, share, changelog, hud (minimap and lens dock) and states.
+  - Each extension is imported dynamically. If one fails, the app shows a notice and the rest keep working.
+  - Extension API: `app.route(name, fn)`, `app.map.addLayer({id, order, tile, draw})`, `app.addHit({priority, test})`, `app.rail.add({...})`, `app.drawer.open({...})`, `app.select(level, ids)`, `app.on / app.emit`.
+- `web/js/art/`:
+  - `terrain.js`: terrain brushwork, trees, mountains, snow and farmland
+  - `icons.js`: yields, resources, improvements, wonders, districts and cities
 
-1. 新建 `pipeline/sources/<id>.py`，写 `META`（id、order、title、publisher、year、use、license、homepage，非政府加 `"official": False`）。
-2. `fetch()` 只用 `cache.download(...)` / `net.arcgis_query_all(...)` / `cache.save_bytes(...)`，这样 URL、sha256、大小、日期自动进 manifest。
-3. `process()` 读缓存文件，写 `util.interim(META["id"])`。缺失值用 `util.num()` 转成 `None`，不要写 0。
-4. 在需要它的 builder 的 `INPUTS` 里加 `"interim:<id>"`；字段 FieldMeta 的 `source` 写上这个 id。
-5. 若改变了 `web/data` 结构：先改 `docs/DATA_CONTRACTS.md`，再改 `pipeline/contracts.py`，再改 builder 和前端。
-6. `uv run civ.py all`，确认 `check` 没有 FAIL；在 DECISIONS.md 记一笔。
+  **All art is drawn with Canvas paths in code.** There are no image assets, and nothing from any game.
+- `web/js/dev/`: `mp4.js` (MP4 muxer) and `music.js` (Web Audio soundtrack) for the trailer.
 
-## 数据来源 / Sources
+About 8,800 lines of Python and JavaScript in all.
 
-| # | id | 数据集 | 发布方 | 期次 | 用途 | 许可 |
-|---|---|---|---|---|---|---|
-| 1 | `census_boundaries` | Cartographic Boundary Files 2025 — States and Counties, 1:20,000,000 | U.S. Census Bureau | 2025 | 州界、县界、海岸线（陆地掩膜）、县级透镜的多边形 | Public domain (U.S. Government work, 17 U.S.C. §105) |
-| 2 | `census_gazetteer` | 2025 Gazetteer Files — CBSAs, Counties, Places | U.S. Census Bureau | 2025 | 都会区/县/城市的名称、陆地面积和内点坐标（城市定位、搜索） | Public domain (U.S. Government work) |
-| 3 | `census_cbsa` | Core Based Statistical Area Delineation Files (July 2023, Lists 1 and 2) | U.S. Census Bureau / Office of Management and Budget | 2023 | 都会区成员县（城市领土）与主要城市 | Public domain (U.S. Government work) |
-| 4 | `census_cenpop` | 2020 Centers of Population by Census Tract | U.S. Census Bureau | 2020 | 把县级人口、就业、GDP 按人口分布分配到六边形（约 8.5 万个普查区） | Public domain (U.S. Government work) |
-| 5 | `census_pep` | Population Estimates, Vintage 2025 (April 2020 – July 2025): counties, states, CBSAs | U.S. Census Bureau, Population Estimates Program | 2025 | 最新人口、2020→2025 人口增长（县、州、都会区） | Public domain (U.S. Government work) |
-| 6 | `census_acs1` | American Community Survey 2025 1-year estimates, table-based summary files | U.S. Census Bureau | 2025 | 全国/州/都会区：市民构成（职业 C24010、年龄 B01001/B01002、通勤 B08301、学历 B15003、出生地 B05002）、分行业就业 C24030、收入、房租、房价、失业 | Public domain (U.S. Government work) |
-| 7 | `census_acs5` | American Community Survey 2020–2024 5-year estimates, table-based summary files (state, county and CBSA rows) | U.S. Census Bureau | 2024 | 县级透镜：收入、房价、房租、学历、年龄、贫困、宽带、通勤、住房自有率、医保、退伍军人、现役军人、外国出生；小都会区的市民构成 | Public domain (U.S. Government work) |
-| 8 | `bea_gdp` | CAGDP2 — Gross Domestic Product by County and Metropolitan Area, by industry (current dollars) | U.S. Bureau of Economic Analysis | 2025 | 金币 = GDP；城市分行业 GDP（都会区 = 成员县之和） | Public domain (U.S. Government work) |
-| 9 | `bls_qcew` | QCEW 2025 Annual Averages (single file, all areas); 2024 used only to carry forward cells suppressed in 2025 | U.S. Bureau of Labor Statistics | 2025 | 粮食/生产/科技/文化 = 对应行业就业人数；城区区位商与城市称号（约 40 个行业） | Public domain (U.S. Government work) |
-| 10 | `cdc_places` | PLACES: Local Data for Better Health, County Data (2025 release) | Centers for Disease Control and Prevention | 2025 | 健康透镜：肥胖、糖尿病、吸烟、抑郁、缺乏运动、无医保（年龄调整患病率，模型估算） | Public domain (U.S. Government work) |
-| 11 | `asarb_religion` | 2020 U.S. Religion Census — Religious Congregations & Adherents Study, county summaries | Association of Statisticians of American Religious Bodies (ASARB), via usreligioncensus.org / ARDA | 2020 | 宗教透镜：县内信众占人口比例、最大宗教团体（非政府来源，按条款署名） | Free use with attribution: Grammich et al., 2020 U.S. Religion Census, ASARB (2023)（非政府） |
-| 12 | `noaa_etopo` | ETOPO1 1 Arc-Minute Global Relief Model (bedrock), served by NOAA ERDDAP dataset etopo180 | NOAA National Centers for Environmental Information | 2009 | 高程与海深：丘陵、山地、雪山判定；近海/海洋/深海分级；邻国陆地起伏 | Public domain (U.S. Government work) |
-| 13 | `mrlc_nlcd` | National Land Cover Database (NLCD): Annual NLCD 2024 Lower 48 (Collection 1.1), 2001 Hawaii and Puerto Rico | U.S. Geological Survey / Multi-Resolution Land Characteristics Consortium | 2024 | 土地覆盖：森林、农田、草地、荒漠灌丛、湿地、城郊（每格各类占比） | Public domain (U.S. Government work) |
-| 14 | `ne_50m` | Natural Earth 1:50m — admin-0 countries, lakes, rivers & lake centerlines | Natural Earth (public domain map data, NACIS) | 2023 | 邻国轮廓、湖泊、河流 | Public domain (Natural Earth terms of use)（非政府） |
-| 15 | `ne_10m` | Natural Earth 1:10m — roads and railroads | Natural Earth (public domain map data, NACIS) | 2023 | 公路与铁路线条（仅作地图美术，不参与统计） | Public domain (Natural Earth terms of use)（非政府） |
-| 16 | `eia_860m` | Form EIA-860M Monthly Generator Inventory (October 2026), Operating sheets | U.S. Energy Information Administration | 2026 | 资源：电厂（按厂合并机组，按主要能源归类：煤、天然气、核、水、风、光、石油、地热、生物质、储能） | Public domain (U.S. Government work) |
-| 17 | `eia_coal` | Historical Coal Production Data: 2025 (mine level) | U.S. Energy Information Administration | 2025 | 资源：煤矿（产量，按 MSHA ID 关联 MSHA 坐标） | Public domain (U.S. Government work) |
-| 18 | `msha_mines` | MSHA Open Government Data — Mines | U.S. Department of Labor, Mine Safety and Health Administration | 2026 | 资源：矿山位置、金属矿/非金属矿分类；煤矿坐标 | Public domain (U.S. Government work) |
-| 19 | `eia_shale` | Tight Oil and Shale Gas Plays, Lower 48 States (EIA ArcGIS service) | U.S. Energy Information Administration | 2016 | 资源：油气区带（与区带相交的格子标为油气资源） | Public domain (U.S. Government work) |
-| 20 | `usace_ports` | Principal Ports of the United States, CY2023 tonnage | U.S. Army Corps of Engineers, Waterborne Commerce Statistics Center (via BTS NTAD) | 2023 | 地块设施：港口（按总吞吐量分级）；港口城区 | Public domain (U.S. Government work) |
-| 21 | `faa_airports` | CY2025 Commercial Service Enplanements and All-Cargo Data; NASR airport locations (NTAD Aviation Facilities) | Federal Aviation Administration (via BTS NTAD for coordinates) | 2025 | 地块设施：机场（按旅客登机量分级）、航空港城区 | Public domain (U.S. Government work) |
-| 22 | `faf5` | Freight Analysis Framework 5.7.1, regional database 2018–2024; FAF5 zone boundaries (NTAD) | Bureau of Transportation Statistics and Federal Highway Administration (data hosted by ORNL) | 2024 | 贸易路线：都会区之间最大的货运流（吨、美元） | Public domain (U.S. Government work) |
-| 23 | `dod_mirta` | Military Installations, Ranges, and Training Areas (MIRTA) — NTAD Military Bases | U.S. Department of Defense, Office of the Assistant Secretary of Defense for Energy, Installations, and Environment (via BTS NTAD) | 2024 | 军事：设施画成要塞（按军种区分）；边界多边形只用于定位和计算面积 | Public domain (U.S. Government work) |
-| 24 | `dmdc_personnel` | Number of Military and DoD Appropriated Fund Civilian Personnel by Duty Location and Service (Sep 2026) | Defense Manpower Data Center (DMDC) | 2026 | 军事顾问：分州分军种现役、国民警卫队/预备役、文职人数 | Public domain (U.S. Government work) |
-| 25 | `oldcc_spending` | Defense Spending by State, Fiscal Year 2024 (online data workbook) | DoD Office of Local Defense Community Cooperation (OLDCC) | 2024 | 军事顾问：分州国防合同、工资、总支出、占州 GDP 比例 | Public domain (U.S. Government work) |
-| 26 | `nps_units` | NPS Land Resources Division Boundary and Tract Data Service — park unit boundaries | National Park Service | 2026 | 国家公园边界与中心点（奇观定位） | Public domain (U.S. Government work) |
-| 27 | `nps_visits` | NPS Visitor Use Statistics — monthly recreation visits, calendar year 2025 | National Park Service, Visitor Use Statistics Office (IRMA) | 2025 | 奇观：访问量最高的国家公园 | Public domain (U.S. Government work) |
-| 28 | `nps_nrhp` | National Register of Historic Places — spatial points (National Historic Landmarks subset) | National Park Service, Cultural Resources GIS | 2026 | 历史地标（国家历史地标 NHL）；手选奇观地标的坐标 | Public domain (U.S. Government work) |
-| 29 | `nces_ipeds` | IPEDS Institutional Characteristics HD2024 and 12-Month Enrollment EFFY2024 | U.S. Department of Education, National Center for Education Statistics | 2024 | 大学位置、类型（Carnegie）、12 个月注册人数；与 HERD 关联 | Public domain (U.S. Government work) |
-| 30 | `nsf_herd` | Higher Education Research and Development Survey, FY2025 (public microdata, standard form) | National Science Foundation, National Center for Science and Engineering Statistics | 2025 | 奇观：研发经费最高的研究型大学；城市科技指标 | Public domain (U.S. Government work) |
-| 31 | `fema_declarations` | OpenFEMA Disaster Declarations Summaries v2 (2000-01-01 to present) | Federal Emergency Management Agency | 2026 | 灾害透镜：县级联邦灾害声明次数（按事件去重，剔除 COVID-19 / Biological） | Public domain (U.S. Government work); FEMA asks users not to imply endorsement |
-| 32 | `ncei_billions` | U.S. Billion-Dollar Weather and Climate Disasters — state frequency data (1980–2024, CPI-adjusted) | NOAA National Centers for Environmental Information | 2024 | 灾害顾问：分州十亿美元级灾害次数（按类型）。NOAA 已于 2025 年停止更新该数据库，数据止于 2024 | Public domain (U.S. Government work) |
+---
 
-取舍、覆盖范围、游戏概念与真实指标的对应见 [DECISIONS.md](DECISIONS.md)。
+## Data quality checks and tests
 
-## 如何诚实地读这张地图 / How to read this map honestly
+`uv run civ.py check` validates every `web/data` file against the contracts and writes a per-line quality report. Examples of what it checks:
 
-1. **六边形里的人口和产出是估算**：县级数字按 2020 年人口分布摊开，不是那一格的实测值；就业和 GDP 本来按工作地统计。
-2. **城市 = 整个都会/微都会区**，领土包括郊区和乡村县，产出是整个区域的。
-3. **斜体加星号 = 估算；“无数据” ≠ 0**。保密抑制、未发布的格子保持空值。
-4. **看不到的设施可能只是没到门槛**：电厂 ≥ 50 MW、矿山 ≥ 10 人、港口按吨位、机场 ≥ 10 万登机人次……全部门槛在年鉴“选取规则”。
-5. **县级着色图会被大县主导视觉**，配合六边形人口透镜看。
-6. **年份不完全一致**：GDP 2025、人口 2025、就业 2025（部分保密格由 2024 顺延，标估算）、ACS 1 年 2025 / 5 年 2020–2024、土地覆盖本土 2024 / 岛屿 2001、贸易 2024、灾害止于 2024/2026。
-7. **全国合计 = 地图范围合计**：含波多黎各、不含阿拉斯加，所以和官方“全美”数字不同；顾问页并列给出官方 50 州 + DC 合计。
-8. **海洋和邻国格子只是背景**，不带任何统计。
-9. **游戏化只是隐喻**：“科技”= 专业科技服务 + 高校就业，不代表创新产出；“粮食”= 受雇农业就业，自雇农民不在内。
+- population is conserved when county values are spread to hexes
+- map-area population against the official totals
+- every hex is unique and has valid terrain and land cover
+- the surround board has no holes and doesn't overlap US land
+- estimated and suppressed QCEW cells
+- citizens and titles for every city
+- every source is referenced, and every reference resolves
 
-## 许可与署名 / License & credits
+The latest run (v1.1.0) gave **PASS 35 · NOTE 36 · WARN 0 · FAIL 0**. The report is in the Almanac.
 
-- 代码：MIT（见 [LICENSE](LICENSE)）。
-- 数据归各发布方。美国政府作品属公有领域；宗教数据：*2020 U.S. Religion Census: Religious Congregations & Adherents Study*, Association of Statisticians of American Religious Bodies (ASARB)；Natural Earth 为公有领域。
-- 所有图标、纹理、城市造型均由代码绘制，不含任何游戏素材或商标。“Civilization”式仅指题材类型，本项目与任何游戏发行商无关。
+20 unit tests cover:
+
+- hex and projection maths: equal area, the Snyder worked example, round trips, neighbours and rings
+- the download cache: manifest records, rejection of HTML error pages, offline mode
+- builder ordering and freshness
+- builder rules: missing is `None`, never 0; terrain classes; city tiers
+
+---
+
+## Adding a data source
+
+1. Create `pipeline/sources/<id>.py` with a `META` dict: id, order, title, publisher, year, use, license and homepage. Add `"official": False` for a non-government source.
+2. In `fetch()`, download only through `cache.download(...)`, `net.arcgis_query_all(...)` or `cache.save_bytes(...)`. That way the URL, SHA-256, size and date go into the manifest.
+3. In `process()`, read the cached files and write `util.interim(META["id"])`. Convert missing values to `None` with `util.num()`; never write 0.
+4. Add `"interim:<id>"` to the `INPUTS` of each builder that uses it, and set the FieldMeta `source` to the id.
+5. If the `web/data` structure changes: update `docs/DATA_CONTRACTS.md` first, then `pipeline/contracts.py`, then the builder and front end.
+6. Run `uv run civ.py all`, make sure `check` has no FAIL, and record the decision in DECISIONS.md.
+
+---
+
+## Data sources
+
+32 sources. 29 come from US government agencies; 3 do not: the ASARB religion census and Natural Earth 1:50m and 1:10m. None needs an API key, and each is the latest release. The full manifest, with URLs and hashes, is in the Almanac and in `web/data/provenance.json`.
+
+| # | id | Dataset | Publisher | Vintage | Used for |
+|---|---|---|---|---|---|
+| 1 | `census_boundaries` | Cartographic Boundary Files — states & counties, 1:20M | U.S. Census Bureau | 2025 | State/county borders, coastline land mask, county lens polygons, capital matching |
+| 2 | `census_gazetteer` | Gazetteer Files — CBSAs, counties, places | U.S. Census Bureau | 2025 | Names, land area, interior points; city placement, search, capitals |
+| 3 | `census_cbsa` | CBSA Delineation Files (July 2023) | Census Bureau / OMB | 2023 | Metro member counties (city territory) and principal cities |
+| 4 | `census_cenpop` | Centers of Population by Census Tract | U.S. Census Bureau | 2020 | Spreading county numbers to hexes by where people live |
+| 5 | `census_pep` | Population Estimates, Vintage 2025 | Census Bureau, PEP | 2025 | Latest population and growth since 2020 |
+| 6 | `census_acs1` | ACS 1-year estimates, table-based summary files | U.S. Census Bureau | 2025 | Citizens (occupation, age, commute, education, birthplace), jobs by industry, income, rent, home value, unemployment |
+| 7 | `census_acs5` | ACS 5-year estimates 2020–2024 | U.S. Census Bureau | 2024 | County lenses: income, home value, rent, education, age, poverty, broadband, commute, ownership, insurance, veterans, armed forces, foreign-born |
+| 8 | `bea_gdp` | CAGDP2 — GDP by county and metro, by industry | Bureau of Economic Analysis | 2025 | Gold, GDP by industry |
+| 9 | `bls_qcew` | QCEW Annual Averages (2024 only to fill 2025 suppression) | Bureau of Labor Statistics | 2025 | Food / Production / Science / Culture, districts, city titles, state sectors |
+| 10 | `cdc_places` | PLACES county data | CDC | 2025 | Health lenses |
+| 11 | `asarb_religion` | 2020 U.S. Religion Census, county summaries | ASARB (non-government) | 2020 | Religion lenses (with the required attribution) |
+| 12 | `noaa_etopo` | ETOPO1 1 arc-minute relief (ERDDAP) | NOAA NCEI | 2009 | Hills, mountains, snow; sea depth classes; neighbouring relief |
+| 13 | `mrlc_nlcd` | Annual NLCD 2024 (Lower 48); NLCD 2001 (HI, PR) | USGS / MRLC | 2024 | Forest, farmland, grassland, desert, wetland, suburbs |
+| 14 | `ne_50m` | Natural Earth 1:50m countries, lakes, rivers | Natural Earth (public domain) | 2023 | Neighbouring countries, lakes, rivers |
+| 15 | `ne_10m` | Natural Earth 1:10m roads & railroads | Natural Earth (public domain) | 2023 | Road and rail art only (not used in any statistic) |
+| 16 | `eia_860m` | Form EIA-860M Monthly Generator Inventory | EIA | 2026 | Power plants by primary fuel |
+| 17 | `eia_coal` | Mine-level coal production | EIA | 2025 | Coal mines |
+| 18 | `msha_mines` | MSHA Mines open data | Dept. of Labor, MSHA | 2026 | Mine locations and types |
+| 19 | `eia_shale` | Tight oil & shale gas plays, Lower 48 | EIA | 2016 | Oil & gas plays |
+| 20 | `usace_ports` | Principal Ports, CY2023 tonnage | USACE (via BTS NTAD) | 2023 | Ports, Harbor districts |
+| 21 | `faa_airports` | CY2025 enplanements & all-cargo; NASR locations | FAA (via BTS NTAD) | 2025 | Airports, Aerodrome districts |
+| 22 | `faf5` | Freight Analysis Framework 5.7.1 | BTS / FHWA (ORNL) | 2024 | Trade routes |
+| 23 | `dod_mirta` | Military Installations, Ranges & Training Areas | DoD (via BTS NTAD) | 2024 | Forts, Encampment districts |
+| 24 | `dmdc_personnel` | Military & civilian personnel by duty location | DMDC | 2026 | Military advisor: personnel by state and branch |
+| 25 | `oldcc_spending` | Defense Spending by State, FY2024 | DoD OLDCC | 2024 | Military advisor: contracts, payroll, share of GDP |
+| 26 | `nps_units` | NPS park unit boundaries | National Park Service | 2026 | Park locations for wonders |
+| 27 | `nps_visits` | NPS Visitor Use Statistics, CY2025 | NPS | 2025 | Most-visited National Parks |
+| 28 | `nps_nrhp` | National Register of Historic Places — NHL points | NPS Cultural Resources GIS | 2026 | Landmark wonders |
+| 29 | `nces_ipeds` | IPEDS HD2024 and EFFY2024 | NCES | 2024 | University location, type, enrollment |
+| 30 | `nsf_herd` | Higher Education R&D Survey, FY2025 | NSF NCSES | 2025 | University wonders, city science figures |
+| 31 | `fema_declarations` | OpenFEMA Disaster Declarations Summaries v2 | FEMA | 2026 | Disaster lenses (COVID-19 and biological declarations excluded) |
+| 32 | `ncei_billions` | Billion-Dollar Weather and Climate Disasters | NOAA NCEI | 2024 | Disaster advisor (the database stopped updating in 2025) |
+
+Several planned endpoints failed while the project was being built, and each was replaced with official data that needs no key:
+
+- The Census Data API now returns `missing_key`.
+- The CDC PLACES `rows.csv` endpoint returns 410.
+- The FEMA National Risk Index download returns 403.
+- HIFLD Open has been retired.
+
+The replacements are listed in DECISIONS.md.
+
+---
+
+## How to read this map honestly
+
+1. **Hex values are estimates.** County numbers are spread across hexes by 2020 population. Jobs and GDP are counted where people work, so spreading them by where people live moves some downtown value into the suburbs. Leaderboards and city views use county and metro values, never hex values.
+2. **A city is the whole metro or micro area**, suburbs and rural counties included, and its yields cover that whole area.
+3. **Italic with an asterisk means estimated, and "no data" is not zero.** Suppressed or unpublished cells stay null. Roughly half of all counties have at least one yield estimated because of QCEW confidentiality suppression. When a value can't be estimated honestly, it is left empty.
+4. **A site you can't see may just be under the threshold.** Plants need at least 50 MW, mines at least 10 employees, and airports at least 100k enplanements; ports are tiered by tonnage. Every threshold is in the Almanac.
+5. **Big counties dominate county lenses visually.** Read them alongside the hex population lens.
+6. **Years differ between layers.** GDP is 2025. Population is 2025. Jobs are 2025, with some suppressed cells carried forward from 2024 and flagged. ACS is 2025 (1-year) or 2020–2024 (5-year). Land cover is 2024 for the mainland and 2001 for the islands. Freight is 2024. Disasters run to 2024 or 2026.
+7. **National totals are map-area totals.** They include Puerto Rico and leave out Alaska, so they differ from official US figures, which are shown alongside them.
+8. **Sea and neighbouring-country hexes are background only.**
+9. **The game framing is a metaphor.** "Science" means professional services plus higher-education jobs; it is not a measure of innovation. "Food" counts hired farm workers only; self-employed farmers are not included.
+10. **Some city titles are missing because of suppression.** For example, Midland is not an Oil City, and Ann Arbor and State College are not College Towns, because state-university jobs (NAICS 6113) are suppressed. Leaving a title out was preferred to inventing one.
+
+---
+
+## Version history
+
+| Version | Date | What changed |
+|---|---|---|
+| 1.0.0 | 2026-12-02 | First release: 32 sources, the full feature set and the pipeline |
+| 1.0.1 | 2026-12-03 | Alaska dropped. Totals became map-area totals, with official figures alongside |
+| 1.0.2 | 2026-12-03 | Data moved to the latest vintages: boundaries 2025, ACS 1-year 2025, QCEW 2025, NLCD 2024 |
+| 1.0.3 | 2026-12-03 | Full hex board: hex-edge coasts, three sea depths, neighbouring-country hexes, island insets |
+| 1.1.0 | 2026-12-03 | State names, new city banners with capitals, state panel, minimap, lens dock; resources on by default and tiered by zoom |
+
+The full changelog is inside the app at `#/changelog`; its data is in `web/js/changelog-data.js`.
+
+---
+
+## License and credits
+
+- **Code**: MIT. See [LICENSE](LICENSE).
+- **Data** belongs to its publishers. US government works are in the public domain. Natural Earth is public domain. The religion data must be cited as: Grammich et al., *2020 U.S. Religion Census: Religious Congregations & Adherents Study*, Association of Statisticians of American Religious Bodies (ASARB), 2023. FEMA asks that its data not be used to imply endorsement.
+- **Art**: every icon, texture, terrain stroke and city skyline is drawn in code. No game assets or trademarks are used. "Civilization-style" describes the genre only. This project is not affiliated with any game publisher.
+- **Inspiration**: [USA Civ](https://karpathy.ai/usaciv/) by **Andrej Karpathy** inspired this project.
+  - The idea came from it: turn real public data about a country into a Civ-style hex map.
+  - The v1.1 interface ideas came from comparing this map with it: big state names, population banners, a minimap, a bottom lens dock and a state panel.
+  - Before v1.1, that site's public page was studied side by side with this one, including the front-end code and data files it serves. That source carries no license, so only ideas were taken.
+  - **No code, art or data files from Karpathy's project were used.** Every part of this repository was written independently: data source choices, pipeline, hex grid, mapping rules, renderer, icons and text.
+  - This project has no connection to Andrej Karpathy and is not endorsed by him.
+- **How it was made**: Claude Code (Claude Opus 5.5) built the project autonomously from a short series of prompts. That covered data discovery, downloading, cleaning, mapping rules, front end, tests and packaging. All the prompts are published verbatim, with English translations, in [PROMPTS.md](PROMPTS.md). The trade-offs the agent made are recorded in [DECISIONS.md](DECISIONS.md).
